@@ -14,6 +14,10 @@ negocio** (por ejemplo *Chat y agente*, *Ingesta y RAG*, *Portal*) y te da árbo
 guiados** y un **asistente que responde preguntas sobre el código que estás viendo**. Nada sale de tu máquina salvo la
 pregunta que le haces al modelo.
 
+![repolight mostrando categorías, un archivo y una respuesta con citas clicables](docs/images/screenshot.png)
+
+*repolight explorando [full-stack-fastapi-template](https://github.com/fastapi/full-stack-fastapi-template) (MIT). Las categorías de la izquierda las sugirió `repolight init --ai`; la respuesta de la derecha cita archivos y líneas que se abren con un clic.*
+
 ## Qué incluye
 
 - **Categorías desde tu propia estructura.** `repolight init` lee el repositorio y propone categorías. Al pulsar una
