@@ -34,9 +34,9 @@ def test_pattern_matching_rules():
 
 
 def test_single_package_src_is_expanded():
-    files = [f"src/pkg/{m}/f{i}.py" for m in ("cli", "core") for i in range(3)]
+    files = [f"src/mylib/{m}/f{i}.py" for m in ("cli", "core") for i in range(3)]
     cats = mapping.detect(files)
-    assert {c.paths[0] for c in cats} == {"src/pkg/cli/**", "src/pkg/core/**"}
+    assert {c.paths[0] for c in cats} == {"src/mylib/cli/**", "src/mylib/core/**"}
 
 
 def test_refined_answer_is_validated():
@@ -63,3 +63,16 @@ def test_save_and_load_roundtrip(tmp_path):
     cats = [mapping.Category("a", "Alpha", "🅰️", "first", ["a/**"])]
     mapping.save(tmp_path, cats)
     assert mapping.load(tmp_path) == cats
+
+
+def test_dot_directories_keep_their_leading_dot():
+    assert mapping.pattern_matches(".github/workflows/ci.yml", ".github/**")
+    assert not mapping.pattern_matches("github/workflows/ci.yml", ".github/**")
+
+
+def test_flat_package_under_src_stays_one_category():
+    files = [f"src/mylib/mod{i}.py" for i in range(6)] + ["src/mylib/static/index.html", "tests/test_a.py", "tests/test_b.py"]
+    cats = mapping.detect(files)
+    assert "src/mylib/**" in [p for c in cats for p in c.paths]
+    flags = mapping.assign(files, cats)
+    assert flags[0] != -1  # the package code belongs to a category

@@ -76,7 +76,7 @@ class Category:
 # -- matching ---------------------------------------------------------------------------------------------------------
 def pattern_matches(path: str, pattern: str) -> bool:
     """`dir/**` and `dir` match everything under `dir`; other patterns are `fnmatch` globs on the whole path."""
-    pattern = pattern.strip().lstrip("./")
+    pattern = pattern.strip().removeprefix("./")
     if pattern.endswith("/**"):
         pattern = pattern[:-3]
     if not pattern:
@@ -156,6 +156,9 @@ def _units(files: list[str]) -> list[tuple[str, int]]:
         parts = path.split("/")
         only_child = len(parts) == 2 and parts[0] in WRAPPERS and sum(1 for p, _ in units if p.startswith(parts[0] + "/")) == 1
         inner = _children(files, path) if only_child else {}
+        # Look inside only when the package really splits into several parts; a flat package stays one unit.
+        if sum(1 for n in inner.values() if n >= MIN_FILES) < 2:
+            inner = {}
         if inner:
             expanded.extend((f"{path}/{c}", n) for c, n in sorted(inner.items()))
         else:
