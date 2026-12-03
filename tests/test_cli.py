@@ -5,7 +5,7 @@ from repolight import cli
 
 def test_init_writes_a_map_and_refuses_to_overwrite(monorepo, capsys):
     assert cli.main(["init", str(monorepo)]) == 0
-    saved = json.loads((monorepo / ".repolight" / "map.json").read_text())
+    saved = json.loads((monorepo / ".repolight" / "map.json").read_text(encoding="utf-8"))
     assert saved["version"] == 1 and saved["categories"]
     assert cli.main(["init", str(monorepo)]) == 1  # already exists
     assert cli.main(["init", str(monorepo), "--force"]) == 0

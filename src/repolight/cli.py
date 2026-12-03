@@ -174,6 +174,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Windows consoles often use a legacy code page: never crash on an emoji, print a replacement instead.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     argv = list(sys.argv[1:] if argv is None else argv)
     commands = {"serve", "init", "doctor", "-h", "--help", "--version"}
     if not argv or argv[0] not in commands:
