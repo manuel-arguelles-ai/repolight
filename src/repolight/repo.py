@@ -32,7 +32,7 @@ class Repo:
             found = []
             for base, dirs, names in os.walk(self.root):
                 dirs[:] = [d for d in dirs if d not in EXCLUDED_DIRS]
-                found.extend(str(Path(base, n).relative_to(self.root)) for n in names)
+                found.extend(Path(base, n).relative_to(self.root).as_posix() for n in names)
         return sorted(
             p for p in found
             if p and not is_secret(p) and not any(part in EXCLUDED_DIRS for part in p.split("/")[:-1])
@@ -83,19 +83,30 @@ class Repo:
         return [dict(zip(keys, line.split("\x1f"), strict=False)) for line in out.splitlines() if line]
 
     # -- search ----------------------------------------------------------------------------------
+    def _scan(self, query: str) -> str:
+        """Portable fallback for folders without git (no external grep, so it also works on Windows)."""
+        needle, lines = query.lower(), []
+        for path in self.files():
+            target = self.root / path
+            try:
+                if target.stat().st_size > 600_000:
+                    continue
+                for number, text in enumerate(target.read_text(encoding="utf-8").splitlines(), 1):
+                    if needle in text.lower():
+                        lines.append(f"{path}:{number}:{text}")
+            except (OSError, UnicodeDecodeError):
+                continue
+            if len(lines) >= 400:
+                break
+        return "\n".join(lines)
+
     def search(self, query: str, limit: int = 150) -> list[dict]:
         if not query.strip():
             return []
         if self.is_git:
             out = self.git("grep", "-n", "-I", "-i", "-F", "--untracked", "-e", query, timeout=20)
         else:
-            excludes = [f"--exclude-dir={d}" for d in EXCLUDED_DIRS]
-            try:
-                done = subprocess.run(["grep", "-rnIiF", *excludes, "-e", query, "."], cwd=self.root,
-                                      capture_output=True, text=True, timeout=20)
-            except (OSError, subprocess.TimeoutExpired):
-                return []
-            out = done.stdout
+            out = self._scan(query)
         results = []
         for line in out.splitlines():
             m = re.match(r"^(?:\./)?(.+?):(\d+):(.*)$", line)

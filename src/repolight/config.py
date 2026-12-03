@@ -8,6 +8,8 @@ from pathlib import Path
 
 def config_dir() -> Path:
     base = os.environ.get("XDG_CONFIG_HOME")
+    if not base and os.name == "nt":
+        base = os.environ.get("APPDATA")  # %APPDATA%/repolight/env on Windows
     return (Path(base) if base else Path.home() / ".config") / "repolight"
 
 
