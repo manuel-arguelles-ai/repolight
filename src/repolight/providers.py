@@ -10,6 +10,8 @@ import urllib.request
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 
+from . import __version__
+
 Emit = Callable[[dict], None]
 
 
@@ -78,6 +80,8 @@ def _request(provider: Provider, key: str, model: str, system: str, messages: li
         body = {"model": model, "messages": [{"role": "system", "content": system}, *messages], "stream": True, "temperature": 0.2}
         headers = {"Authorization": f"Bearer {key}"} if key else {}
     headers["Content-Type"] = "application/json"
+    # Some providers sit behind Cloudflare, which rejects the default "Python-urllib" agent with a 403 (error 1010).
+    headers["User-Agent"] = f"repolight/{__version__}"
     return urllib.request.Request(provider.url, data=json.dumps(body).encode(), headers=headers, method="POST")
 
 

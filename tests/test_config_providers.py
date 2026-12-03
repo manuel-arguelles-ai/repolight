@@ -30,3 +30,9 @@ def test_model_precedence():
 
 def test_scrub_hides_keys():
     assert "sk-abcdefgh12345" not in providers.scrub("bad key sk-abcdefgh12345 here")
+
+
+def test_requests_identify_as_repolight_and_never_as_python_urllib():
+    for name, provider in providers.PROVIDERS.items():
+        request = providers._request(provider, "k", "m", "system", [{"role": "user", "content": "q"}])
+        assert request.get_header("User-agent", "").startswith("repolight/"), name
