@@ -27,7 +27,7 @@ pregunta que le haces al modelo.
   el paso del recorrido, la categoría activa y los resultados de `git grep` de las palabras de tu pregunta. Las
   respuestas llegan en streaming y cada `ruta/archivo:línea` se vuelve un enlace que abre el archivo en esa línea.
 - **Trae tu propio modelo.** Anthropic, OpenAI, DeepSeek, Groq, OpenRouter o un modelo local con Ollama.
-- **Sin dependencias.** Solo la biblioteca estándar de Python. Una página HTML, sin paso de compilación.
+- **Sin dependencias de ejecución.** Solo la biblioteca estándar de Python: no hay nada que fijar ni auditar al instalar. Las herramientas de desarrollo están fijadas con versión exacta y hashes en `requirements-dev.lock`, y también el backend de compilación y las GitHub Actions. Una página HTML, sin paso de compilación.
 
 ## Inicio rápido
 
@@ -125,7 +125,8 @@ Para que el asistente responda en español: `repolight --lang es`.
 ```bash
 git clone https://github.com/manuel-arguelles-ai/repolight && cd repolight
 python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
+pip install --require-hashes -r requirements-dev.lock
+pip install --no-deps -e .
 pytest && ruff check .
 ```
 

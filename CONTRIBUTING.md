@@ -6,8 +6,19 @@ Thanks for helping. repolight is intentionally small: Python standard library on
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
+pip install --require-hashes -r requirements-dev.lock
+pip install --no-deps -e .
 pytest && ruff check .
+```
+
+## Dependencies are pinned
+
+There are no runtime dependencies. Everything else is exact: dev tools in `requirements-dev.lock` (hashes included),
+the build backend in `pyproject.toml`, and the GitHub Actions by commit SHA. To refresh the lock after changing
+`[project.optional-dependencies]`:
+
+```bash
+uv pip compile pyproject.toml --extra dev --universal --python-version 3.10 --generate-hashes -o requirements-dev.lock
 ```
 
 ## Ground rules

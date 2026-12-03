@@ -39,7 +39,7 @@ you ask the model.
   selection, the active tour step, the active category and `git grep` hits for the words in your question. Answers stream,
   and every `path/to/file:line` in them becomes a link that opens the file at that line.
 - **Bring your own model.** Anthropic, OpenAI, DeepSeek, Groq, OpenRouter, or a local model with Ollama.
-- **No dependencies.** Python standard library only. One page of HTML, no build step.
+- **No runtime dependencies.** Python standard library only, so there is nothing to pin or audit at install time. Development tools are pinned exactly in `requirements-dev.lock` (with hashes), the build backend and the GitHub Actions are pinned too. One page of HTML, no build step.
 
 ## Quick start
 
@@ -150,7 +150,8 @@ repolight doctor           show which keys are available and how to set them up
 ```bash
 git clone https://github.com/manuel-arguelles-ai/repolight && cd repolight
 python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
+pip install --require-hashes -r requirements-dev.lock
+pip install --no-deps -e .
 pytest && ruff check .
 ```
 
