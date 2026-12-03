@@ -18,7 +18,8 @@ class Repo:
     # -- git helpers -----------------------------------------------------------------------------
     def git(self, *args: str, timeout: int = 15) -> str:
         try:
-            done = subprocess.run(["git", "-C", str(self.root), *args], capture_output=True, text=True, timeout=timeout)
+            done = subprocess.run(["git", "-C", str(self.root), *args], capture_output=True, text=True,
+                                  encoding="utf-8", errors="replace", timeout=timeout)
         except (OSError, subprocess.TimeoutExpired):
             return ""
         return done.stdout if done.returncode == 0 else ""

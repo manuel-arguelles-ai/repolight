@@ -62,3 +62,24 @@ def test_ask_without_key_explains_how_to_get_one(live):
     status, data = call(live, "/api/ask", {"Content-Type": "application/json", "Content-Length": str(len(body))}, "POST", body)
     assert status == 200
     assert b"No model key found" in data and b"repolight doctor" in data
+
+
+def test_context_failure_is_reported_instead_of_an_empty_answer(monorepo, monkeypatch):
+    from repolight import context, providers
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(context, "build", boom)
+    repo = Repo(monorepo)
+    app = server.App(repo, providers.PROVIDERS["deepseek"], "stub-key", "deepseek-chat", Tours(repo), "en", [])
+    httpd = server.create(app, 0)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        body = json.dumps({"thread": [{"role": "user", "content": "hi"}]})
+        status, data = call(httpd.server_address[1], "/api/ask",
+                            {"Content-Type": "application/json", "Content-Length": str(len(body))}, "POST", body)
+    finally:
+        httpd.shutdown()
+    assert status == 200
+    assert b"Could not prepare the context" in data and b'"fin": true' in data

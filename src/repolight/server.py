@@ -141,9 +141,14 @@ def make_handler(app: App):
                 emit({"error": "No model key found. Set ANTHROPIC_API_KEY, OPENAI_API_KEY, DEEPSEEK_API_KEY, GROQ_API_KEY or "
                                "OPENROUTER_API_KEY (or run a local Ollama with --provider ollama). Run `repolight doctor` for help."})
                 return
-            tour = context.tour_context(app.tours, data.get("tour"))
-            text = context.build(app.repo, app.provider, app.categories, data.get("path"), data.get("selection"),
-                                 str(thread[-1]["content"]), tour, data.get("category"))
+            try:
+                tour = context.tour_context(app.tours, data.get("tour"))
+                text = context.build(app.repo, app.provider, app.categories, data.get("path"), data.get("selection"),
+                                     str(thread[-1]["content"]), tour, data.get("category"))
+            except Exception as error:  # never leave the page with an empty answer
+                emit({"error": f"Could not prepare the context ({type(error).__name__}: {error})."})
+                emit({"fin": True})
+                return
             system = context.SYSTEM + "\n" + context.LANGUAGES.get(app.lang, context.LANGUAGES["en"]) + "\n\n" + text
             messages = [{"role": m["role"], "content": str(m.get("content", ""))[:8000]} for m in thread]
             emit({"context": {"path": data.get("path"), "chars": len(text), "model": app.model, "tour": bool(tour)}})
