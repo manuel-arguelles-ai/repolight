@@ -393,7 +393,7 @@ const I18N = {
 let LANG = 'en';
 const pickLang = (lang) => safe(() => localStorage.getItem('repolight-lang')) || (lang === 'es' || lang === 'en' ? lang : (/^es/i.test(navigator.language || '') ? 'es' : 'en'));
 const t = (key, params) => String(I18N[LANG]?.[key] ?? I18N.en[key] ?? key).replace(/\{(\w+)\}/g, (m, k) => (params && k in params ? params[k] : m));
-const tn = (key, n, params) => t(key + (n === 1 ? '_one' : '_other'), { n, ...params });
+const tn = (key, n, params) => t(key + (Number(n) === 1 ? '_one' : '_other'), { n, ...params });
 function applyI18n() {
   document.documentElement.lang = LANG;
   for (const el of document.querySelectorAll('[data-i18n]')) el.innerHTML = t(el.dataset.i18n);

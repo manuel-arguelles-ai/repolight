@@ -14,17 +14,9 @@ repolight is a local, read-only explorer for a Git repository. It reads your cod
 **assistant that answers questions about the code you are looking at**. Nothing leaves your machine except the question
 you ask the model.
 
-```text
-┌──────────────────────────────────────────────────────────────────────────────────────┐
-│ my-repo  main   [search code…]                              🧭 Tours   ◐             │
-├───────────────────┬──────────────────────────────────────────┬───────────────────────┤
-│ 🏫 Mock LMS       │  src/agent/loop.ts                       │ 💡 repolight          │
-│ 📥 Ingestion      │  1  export async function run(…) {       │ How does the agent    │
-│ 🤖 Chat & agent   │  2    const tools = …                    │ decide which tool…?   │
-│ 🖥️ Portal         │                                          │ → src/agent/loop.ts:2 │
-│ ▸ src/            │                                          │                       │
-└───────────────────┴──────────────────────────────────────────┴───────────────────────┘
-```
+![repolight showing categories, a file and an answer with clickable citations](docs/images/screenshot.png)
+
+*repolight exploring [full-stack-fastapi-template](https://github.com/fastapi/full-stack-fastapi-template) (MIT). Categories on the left were suggested by `repolight init --ai`; the answer on the right cites files and lines that open on click.*
 
 ## Features
 
