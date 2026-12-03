@@ -1,0 +1,64 @@
+import http.client
+import json
+import threading
+
+import pytest
+
+from repolight import mapping, server
+from repolight.repo import Repo
+from repolight.tours import Tours
+
+
+@pytest.fixture
+def live(monorepo):
+    repo = Repo(monorepo)
+    app = server.App(repo, None, None, None, Tours(repo), "en", mapping.detect(repo.files(), monorepo))
+    httpd = server.create(app, 0)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    yield httpd.server_address[1]
+    httpd.shutdown()
+
+
+def call(port, path, headers=None, method="GET", body=None):
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+    conn.request(method, path, body=body, headers=headers or {})
+    response = conn.getresponse()
+    data = response.read()
+    conn.close()
+    return response.status, data
+
+
+def test_tree_exposes_files_and_categories_without_secrets(live):
+    status, body = call(live, "/api/tree")
+    data = json.loads(body)
+    assert status == 200
+    assert ".env" not in data["files"] and "config/prod.pem" not in data["files"]
+    assert len(data["file_category"]) == len(data["files"])
+    assert any(c["name"] == "LMS Mock" for c in data["categories"])
+
+
+def test_secret_and_outside_paths_are_404(live):
+    for path in (".env", "config/prod.pem", "../../etc/passwd", "%2e%2e/%2e%2e/etc/passwd"):
+        assert call(live, f"/api/file?path={path}")[0] == 404
+        assert call(live, f"/raw?path={path}")[0] == 404
+
+
+def test_file_roundtrip_and_page(live):
+    assert json.loads(call(live, "/api/file?path=docs/intro.md")[1])["text"] == "# intro\n"
+    assert call(live, "/")[0] == 200
+
+
+@pytest.mark.parametrize("host", ["evil.example", "127.0.0.1.evil.example:80", "localhostx:1"])
+def test_foreign_host_headers_are_refused(live, host):
+    assert call(live, "/api/info", {"Host": host})[0] == 403
+
+
+def test_foreign_origin_is_refused(live):
+    assert call(live, "/api/info", {"Origin": "https://evil.example"})[0] == 403
+
+
+def test_ask_without_key_explains_how_to_get_one(live):
+    body = json.dumps({"thread": [{"role": "user", "content": "hi"}]})
+    status, data = call(live, "/api/ask", {"Content-Type": "application/json", "Content-Length": str(len(body))}, "POST", body)
+    assert status == 200
+    assert b"No model key found" in data and b"repolight doctor" in data

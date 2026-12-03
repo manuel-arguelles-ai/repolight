@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>repolight</title>
+<link rel="stylesheet" id="hl-light" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+<link rel="stylesheet" id="hl-dark" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" disabled>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<style>
+:root{
+  --bg:#ffffff;--bg2:#f6f8fa;--bg3:#eef1f4;--border:#d0d7de;--ink:#1f2328;--muted:#59636e;--accent:#0969da;--accent-bg:#ddf4ff;
+  --sel:#fff8c5;--ok:#1a7f37;--err:#cf222e;--focus:#bf8700;--focus-bg:#fff8c5;--shadow:0 8px 24px rgba(140,149,159,.2);
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0d1117;--bg2:#151b23;--bg3:#1f2630;--border:#30363d;--ink:#e6edf3;--muted:#9198a1;--accent:#4493f8;--accent-bg:#121d2f;
+  --sel:#3b2e00;--ok:#3fb950;--err:#f85149;--focus:#d29922;--focus-bg:#2b2100;--shadow:0 8px 24px rgba(1,4,9,.6);}}
+:root[data-theme="dark"]{--bg:#0d1117;--bg2:#151b23;--bg3:#1f2630;--border:#30363d;--ink:#e6edf3;--muted:#9198a1;--accent:#4493f8;--accent-bg:#121d2f;
+  --sel:#3b2e00;--ok:#3fb950;--err:#f85149;--focus:#d29922;--focus-bg:#2b2100;--shadow:0 8px 24px rgba(1,4,9,.6);}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);display:grid;grid-template-rows:auto 1fr;overflow:hidden}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+button{font:inherit;color:inherit}
+[hidden]{display:none!important}
+header{position:relative;display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--border);background:var(--bg2);min-width:0}
+.repo{display:flex;align-items:baseline;gap:8px;min-width:0;white-space:nowrap}
+.repo b{font-size:16px}.meta{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.chip{border:1px solid var(--border);border-radius:999px;padding:1px 8px;font-size:12px;color:var(--muted);background:var(--bg)}
+#search{margin-left:auto;width:min(340px,40vw);padding:6px 10px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--ink)}
+#theme{border:1px solid var(--border);background:var(--bg);border-radius:6px;padding:5px 9px;cursor:pointer}
+#b-tour{border:1px solid var(--border);background:var(--bg);border-radius:6px;padding:5px 10px;cursor:pointer;font-size:13px;white-space:nowrap}
+#b-tour:hover{background:var(--bg3)}#b-tour[aria-expanded="true"],#b-tour.on{border-color:var(--focus);color:var(--focus);background:var(--focus-bg)}
+button:focus-visible,a:focus-visible,.node:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#tour-list{position:absolute;top:calc(100% + 4px);right:16px;z-index:30;width:min(460px,92vw);max-height:70vh;overflow:auto;background:var(--bg);border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow);padding:8px}
+#tour-list h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:4px 8px 8px}
+#tour-list button{display:block;width:100%;text-align:left;border:1px solid transparent;background:none;border-radius:8px;padding:8px 10px;cursor:pointer}
+#tour-list button:hover,#tour-list button:focus-visible{background:var(--bg2);border-color:var(--border)}#tour-list button.active{border-color:var(--focus);background:var(--focus-bg)}
+#tour-list b{display:block;font-size:13.5px}#tour-list small{display:block;color:var(--muted);font-size:12px;line-height:1.45;margin-top:2px}
+#tour-list .empty{padding:16px}
+main{display:grid;grid-template-columns:var(--w-tree,280px) 5px minmax(0,1fr) 5px var(--w-focus,400px);min-height:0}
+.handle{cursor:col-resize;background:var(--border);opacity:.35}.handle:hover{opacity:1;background:var(--accent)}
+/* tree */
+#side{display:flex;flex-direction:column;min-height:0;background:var(--bg)}
+#filter-row{display:flex;gap:6px;align-items:center;margin:10px}
+#collapse{flex:none;width:30px;height:30px;border:1px solid var(--border);border-radius:6px;background:var(--bg2);color:var(--muted);cursor:pointer;font-size:14px;line-height:1}#collapse:hover{color:var(--accent);border-color:var(--accent)}
+#filter{flex:1;min-width:0;margin:0;padding:6px 9px;border:1px solid var(--border);border-radius:6px;background:var(--bg2);color:var(--ink)}
+#tree{overflow:auto;padding:0 6px 16px;font-size:13px}
+.node{display:flex;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node:hover{background:var(--bg3)}.node.active{background:var(--accent-bg);color:var(--accent);font-weight:600}
+.node .ic{width:16px;text-align:center;flex:none;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--ok);opacity:var(--a)}
+.node.placeholder{color:var(--muted);font-style:italic}.node.placeholder .dot{background:none;border:1px dashed var(--muted);opacity:1}
+.node.rich{font-weight:600}
+.node.generated{color:var(--muted)}.node.generated .dot{background:var(--accent)}
+.tag{margin-left:6px;font-size:10.5px;font-style:normal;border:1px solid var(--border);border-radius:999px;padding:0 6px;color:var(--muted)}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin:-4px 10px 8px;font-size:11px;color:var(--muted)}.legend span{display:inline-flex;align-items:center;gap:4px}
+.legend.cats{margin-top:-2px}
+.cat-chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);border-radius:999px;background:var(--bg);padding:1px 8px;font-size:11px;color:var(--muted);cursor:pointer}
+.cat-chip:hover{border-color:var(--accent);color:var(--accent)}
+.cat-chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-bg);color:var(--accent);font-weight:600}
+.cat-badge{margin-left:5px;font-size:11px;letter-spacing:1px}
+.children{padding-left:12px;border-left:1px solid var(--border);margin-left:15px}
+#tree .empty{padding:16px 8px;font-size:12.5px}
+/* center */
+#middle{display:flex;flex-direction:column;min-width:0;min-height:0}
+#center{flex:1;overflow:auto;min-width:0;padding:16px 20px 40px}
+/* tour */
+#tour-bar{flex:none;max-height:46vh;overflow:auto;background:var(--bg2);border-bottom:1px solid var(--border);border-top:3px solid var(--focus);padding:10px 20px 12px}
+.tour-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+.tour-head .tour-title{font-weight:600;color:var(--focus)}.tour-head .chip{background:var(--bg)}
+.tour-nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.tour-nav .btn{font-size:12.5px;padding:4px 10px}.tour-nav .btn:disabled{opacity:.45;cursor:default}
+.tour-step h2{font-size:16px;line-height:1.35;margin:8px 0 2px}
+.tour-where{font:12px/1.5 var(--mono);color:var(--muted)}
+.tour-desc{font-size:13.5px;line-height:1.6;max-width:980px}.tour-desc p{margin:.4em 0}.tour-desc :not(pre)>code{background:var(--bg3);padding:.05em .3em;border-radius:4px;font:.88em var(--mono)}
+.tour-desc strong{color:var(--ink)}
+.tour-warn{display:inline-block;margin-top:6px;font-size:12.5px;color:var(--err);border:1px solid var(--err);border-radius:6px;padding:3px 8px}
+.tour-map{margin-top:8px;border-top:1px solid var(--border);padding-top:6px}
+.tour-map ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px}
+.tour-map button{display:flex;gap:8px;width:100%;text-align:left;border:1px solid var(--border);background:var(--bg);border-radius:6px;padding:5px 8px;cursor:pointer;font-size:12.5px;line-height:1.35}
+.tour-map button:hover{border-color:var(--accent)}.tour-map button[aria-current="step"]{border-color:var(--focus);background:var(--focus-bg);font-weight:600}
+.tour-map .num{flex:none;width:20px;text-align:right;color:var(--muted)}.tour-map small{display:block;font:11px var(--mono);color:var(--muted);font-weight:400;word-break:break-all}
+.tour-map .broken small{color:var(--err)}
+table.code tr.tour td{background:var(--focus-bg)}table.code tr.tour td.n{box-shadow:inset 3px 0 var(--focus);color:var(--focus);font-weight:600}
+.node .tour-num{margin-left:auto;flex:none;font-size:10.5px;color:var(--focus);border:1px solid var(--focus);border-radius:999px;padding:0 6px;font-style:normal}
+.node.tour-current{box-shadow:inset 3px 0 var(--focus)}
+.crumbs{font-size:15px;margin-bottom:10px;word-break:break-all}.crumbs a{font-weight:600}.crumbs span{color:var(--muted);margin:0 4px}
+.box{border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--bg)}
+.box-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;background:var(--bg2);border-bottom:1px solid var(--border);font-size:13px;color:var(--muted)}
+.box-head .right{margin-left:auto;display:flex;gap:6px}
+.btn{border:1px solid var(--border);background:var(--bg);border-radius:6px;padding:3px 10px;cursor:pointer;font-size:12px}
+.btn:hover{background:var(--bg3)}.btn.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+.list a.row{display:flex;gap:10px;padding:7px 14px;border-top:1px solid var(--border);color:var(--ink)}
+.list a.row:first-child{border-top:0}.list a.row:hover{background:var(--bg2);text-decoration:none}
+table.code{border-collapse:collapse;width:100%;font:12.5px/1.6 var(--mono)}
+table.code td{padding:0 12px;vertical-align:top;white-space:pre}
+table.code td.n{width:1%;text-align:right;color:var(--muted);user-select:none;cursor:pointer;padding-right:14px}
+table.code tr:hover td.n{color:var(--accent)}
+table.code tr.mark td{background:var(--sel)}
+.code-wrap{overflow:auto}
+.md{padding:20px 28px;line-height:1.65;max-width:980px}
+.md pre{background:var(--bg2);padding:12px;border-radius:6px;overflow:auto}.md code{font-family:var(--mono);font-size:.9em}
+.md :not(pre)>code{background:var(--bg3);padding:.1em .35em;border-radius:4px}
+.md table{border-collapse:collapse;display:block;overflow:auto}.md th,.md td{border:1px solid var(--border);padding:5px 10px}
+.md img{max-width:100%}
+.commits{font-size:12.5px;color:var(--muted);margin:8px 0 12px}.commits div{padding:2px 0}.commits code{color:var(--accent)}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+.hit{padding:6px 14px;border-top:1px solid var(--border);font:12.5px/1.5 var(--mono);cursor:pointer;white-space:pre-wrap;word-break:break-all}
+.hit:hover{background:var(--bg2)}.hit b{color:var(--accent);font-family:var(--sans)}
+/* repolight */
+#focus{display:flex;flex-direction:column;min-height:0;background:var(--bg2);border-left:1px solid var(--border)}
+.focus-head{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border)}
+.focus-head b{font-size:15px}.focus-head .btn{margin-left:auto}
+#ctx{padding:8px 14px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;gap:6px}
+#ctx .chip{background:var(--bg)}#ctx .chip.sel{border-color:var(--focus);color:var(--focus);background:var(--focus-bg)}
+#ctx .x{cursor:pointer;margin-left:4px;border:0;background:none;padding:0;font-size:inherit}
+#ctx .chip.tour{border-color:var(--focus);color:var(--focus);background:var(--focus-bg)}
+#ctx .chip.cat{border-color:var(--accent);color:var(--accent);background:var(--accent-bg)}
+#thread{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+#thread.has-thread{padding-bottom:60vh}/* extra room so the last question can scroll up to the top edge */
+.msg{border-radius:10px;padding:10px 12px;max-width:100%;overflow-wrap:anywhere}
+.msg.user{background:var(--accent-bg);border:1px solid var(--border);align-self:flex-end;white-space:pre-wrap}
+.msg.ai{background:var(--bg);border:1px solid var(--border)}
+.msg.ai pre{background:var(--bg2);padding:8px;border-radius:6px;overflow:auto;font-size:12px}
+.msg.ai code{font-family:var(--mono);font-size:.88em}.msg.ai :not(pre)>code{background:var(--bg3);padding:.05em .3em;border-radius:4px}
+.msg.ai p{margin:.4em 0}.msg.ai ul,.msg.ai ol{padding-left:1.3em;margin:.4em 0}
+.msg.ai table{border-collapse:collapse;font-size:12px}.msg.ai th,.msg.ai td{border:1px solid var(--border);padding:3px 6px}
+.msg.err{border-color:var(--err);color:var(--err)}
+.msg .foot{font-size:11px;color:var(--muted);margin-top:6px}
+a.ref{font-family:var(--mono);font-size:.88em;background:var(--accent-bg);padding:0 .3em;border-radius:4px}
+.help{color:var(--muted);font-size:13px;line-height:1.6}
+.help button{display:block;text-align:left;width:100%;margin:6px 0;border:1px solid var(--border);background:var(--bg);border-radius:8px;padding:7px 10px;cursor:pointer}
+.help button:hover{border-color:var(--accent)}
+form#ask{border-top:1px solid var(--border);padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+#input{resize:none;min-height:64px;max-height:200px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+#input:focus,#filter:focus,#search:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.send-row{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted)}
+.send-row button{margin-left:auto;background:var(--accent);color:#fff;border:0;border-radius:6px;padding:6px 14px;cursor:pointer;font-weight:600}
+.send-row button:disabled{opacity:.5;cursor:default}
+#floating{position:fixed;display:none;z-index:20;background:var(--ink);color:var(--bg);border:0;border-radius:8px;padding:6px 10px;cursor:pointer;box-shadow:var(--shadow);font-size:13px}
+.blink::after{content:"▍";animation:p 1s steps(2) infinite}@keyframes p{50%{opacity:0}}
+@media (max-width:900px){main{grid-template-columns:1fr}#side,.handle{display:none}#focus{position:fixed;inset:auto 0 0 0;height:50vh;z-index:10}}
+</style>
+</head>
+<body>
+<header>
+  <div class="repo"><b id="r-name">…</b><span class="chip" id="r-branch"></span><span class="meta" id="r-last"></span></div>
+  <input id="search" type="search" placeholder="Search the code (Enter)" aria-label="Search the code">
+  <button id="b-tour" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="tour-list">🧭 Tours</button>
+  <button id="theme" type="button" title="Toggle theme" aria-label="Toggle theme">◐</button>
+  <div id="tour-list" role="dialog" aria-label="Available tours" hidden></div>
+</header>
+<main>
+  <nav id="side" aria-label="Files">
+    <div id="filter-row"><input id="filter" type="search" placeholder="Filter files…" aria-label="Filter files"><button id="collapse" type="button" title="Collapse all folders" aria-label="Collapse all folders">⊟</button></div>
+    <div class="legend"><span><span class="dot" style="--a:1"></span>lots of original work</span><span><span class="dot" style="--a:.3"></span>little</span><span><span class="dot" style="background:var(--accent);opacity:.5"></span>generated</span><span><span class="dot" style="background:none;border:1px dashed currentColor"></span>empty (README only)</span></div>
+    <div class="legend cats" id="cat-legend" role="group" aria-label="Filter by category" hidden></div>
+    <div id="tree"></div>
+  </nav>
+  <div class="handle" data-var="--w-tree" data-side="left"></div>
+  <div id="middle">
+    <section id="tour-bar" aria-label="Guided tour" hidden></section>
+    <section id="center" aria-live="polite"></section>
+  </div>
+  <div class="handle" data-var="--w-focus" data-side="right"></div>
+  <aside id="focus" aria-label="repolight">
+    <div class="focus-head"><span>💡</span><b>repolight</b><span class="chip" id="f-model"></span><button class="btn" id="new-thread" type="button">New thread</button></div>
+    <div id="ctx"></div>
+    <div id="thread"></div>
+    <form id="ask">
+      <textarea id="input" placeholder="Ask about the code… (Enter sends, Shift+Enter for a new line)" aria-label="Question"></textarea>
+      <div class="send-row"><span id="f-status">Context: open file + selection + repo search</span><button id="send" type="submit">Ask</button></div>
+    </form>
+  </aside>
+</main>
+<button id="floating" type="button">💡 Ask about this</button>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let FILES = [], FILE_SET = new Set(), ACTIVITY = {}, MAX_REAL = 1, current = { type: 'dir', path: '' }, selection = '', thread = [], busy = false;
+let CATS = [], CAT_OF = new Map(), activeCat = null; // categories from /api/tree; activeCat = index in CATS or null
+let TOUR = null; // active tour: { id, title, steps: [...], step }
+const openDirs = new Set(JSON.parse(safe(() => localStorage.getItem('repolight-open')) || '[]'));
+function safe(f) { try { return f(); } catch { return null; } }
+
+// ---------- theme ----------
+const savedTheme = safe(() => localStorage.getItem('repolight-theme'));
+if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+function isDark() { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; }
+function applyHL() { $('#hl-dark').disabled = !isDark(); $('#hl-light').disabled = isDark(); }
+applyHL(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyHL);
+$('#theme').onclick = () => { const t = isDark() ? 'light' : 'dark'; document.documentElement.dataset.theme = t; safe(() => localStorage.setItem('repolight-theme', t)); applyHL(); };
+
+// ---------- resizable panels ----------
+for (const handle of document.querySelectorAll('.handle')) {
+  handle.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    const v = handle.dataset.var, right = handle.dataset.side === 'right';
+    const move = (ev) => { const w = right ? innerWidth - ev.clientX : ev.clientX; document.documentElement.style.setProperty(v, Math.max(180, Math.min(w, innerWidth * 0.6)) + 'px'); };
+    const stop = () => { removeEventListener('mousemove', move); removeEventListener('mouseup', stop); };
+    addEventListener('mousemove', move); addEventListener('mouseup', stop);
+  });
+}
+
+// ---------- data ----------
+const api = (p) => fetch(p).then((r) => r.json());
+async function init() {
+  const [info, tree] = await Promise.all([api('/api/info'), api('/api/tree')]);
+  document.title = `${info.name} · repolight`;
+  $('#r-name').textContent = info.name;
+  $('#r-branch').textContent = info.git ? `⎇ ${info.branch} · ${info.commits} commits` : 'no git';
+  $('#r-last').textContent = info.last || '';
+  $('#f-model').textContent = info.model || 'no key';
+  FILES = tree.files || []; FILE_SET = new Set(FILES); ACTIVITY = tree.activity || {}; MAX_REAL = FILES.filter((r) => r.startsWith('src/')).length || 50;
+  CATS = tree.categories || [];
+  const fc = tree.file_category || [];
+  CAT_OF = new Map(FILES.map((r, i) => [r, Number.isInteger(fc[i]) ? fc[i] : -1]));
+  paintCatLegend();
+  paintTree(); paintThread();
+  await routeFromHash();
+  // If the page was reloaded inside a tour but the hash now points elsewhere, restore the bar without moving the center.
+  if (!TOUR) { const g = JSON.parse(safe(() => sessionStorage.getItem(tourKey)) || 'null'); if (g?.id) await loadTour(g.id, g.step, false); }
+}
+addEventListener('hashchange', routeFromHash);
+function routeFromHash() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h.startsWith('search=')) return search(h.slice(7));
+  if (h.startsWith('tour=')) { const q = new URLSearchParams(h); return loadTour(q.get('tour'), parseInt(q.get('step'), 10) || 1, true); }
+  const m = h.match(/^(.*?)(?::(\d+)(?:-(\d+))?)?$/);
+  const path = (m && m[1]) || '';
+  if (FILE_SET.has(path)) openFile(path, m[2] ? +m[2] : null, m[3] ? +m[3] : null);
+  else openFolder(path.replace(/\/$/, ''));
+}
+
+// ---------- tree ----------
+function buildTree(list) {
+  const root = {};
+  for (const r of list) { let n = root; const ps = r.split('/'); ps.forEach((p, i) => { if (i === ps.length - 1) (n.__f ||= []).push(r); else n = (n[p] ||= {}); }); }
+  return root;
+}
+function makeNode(el, onActivate) {
+  el.tabIndex = 0; el.onclick = onActivate;
+  el.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onActivate(); } };
+}
+function paintTree() {
+  const f = $('#filter').value.trim().toLowerCase();
+  let list = f ? FILES.filter((r) => r.toLowerCase().includes(f)) : FILES;
+  if (activeCat !== null) list = list.filter((r) => CAT_OF.get(r) === activeCat);
+  const forceOpen = Boolean(f) || activeCat !== null;
+  const cont = $('#tree'); cont.innerHTML = '';
+  if (!list.length) cont.innerHTML = '<div class="empty">No matching files.</div>';
+  const paint = (node, base, dest) => {
+    for (const d of Object.keys(node).filter((k) => k !== '__f').sort()) {
+      const path = base ? `${base}/${d}` : d, open = forceOpen || openDirs.has(path);
+      const el = document.createElement('div');
+      el.className = 'node' + (current.type === 'dir' && current.path === path ? ' active' : '');
+      const st = folderState(path);
+      el.className += ' ' + st.cls; el.title = st.title;
+      const cc = folderCats(path);
+      if (cc.single) el.title += ` · ${cc.single.name}`; else if (cc.several.length) el.title += ` · ${cc.several.map((c) => c.name).join(', ')}`;
+      el.innerHTML = `<span class="ic">${open ? '▾' : '▸'}</span><span class="dot" style="--a:${st.alpha}"></span>${cc.single ? esc(cc.single.icon || '📁') : '📁'} ${esc(d)}${st.tag ? `<span class="tag">${st.tag}</span>` : ''}${cc.several.length ? `<span class="cat-badge">${cc.several.map((c) => esc(c.icon || '•')).join('')}</span>` : ''}`;
+      makeNode(el, () => { open && !forceOpen ? openDirs.delete(path) : openDirs.add(path); safe(() => localStorage.setItem('repolight-open', JSON.stringify([...openDirs]))); location.hash = path; paintTree(); });
+      dest.appendChild(el);
+      if (open) { const h = document.createElement('div'); h.className = 'children'; dest.appendChild(h); paint(node[d], path, h); }
+    }
+    for (const r of (node.__f || []).sort()) {
+      const el = document.createElement('div');
+      el.className = 'node' + (current.type === 'file' && current.path === r ? ' active' : '');
+      const inTour = TOUR ? TOUR.steps.filter((p) => p.file === r).map((p) => p.n) : [];
+      if (inTour.length) el.className += ' in-tour' + (inTour.includes(TOUR.step) ? ' tour-current' : '');
+      el.innerHTML = `<span class="ic"></span>${fileIcon(r)} ${esc(r.split('/').pop())}` +
+        (inTour.length ? `<span class="tour-num" title="Tour steps in this file">🧭 ${inTour.join(', ')}</span>` : '');
+      el.title = r; makeNode(el, () => { location.hash = r; });
+      dest.appendChild(el);
+    }
+  };
+  paint(buildTree(list), '', cont);
+}
+$('#filter').addEventListener('input', paintTree);
+// Collapse all, as in VS Code: close every folder and clear the filters.
+$('#collapse').onclick = () => { openDirs.clear(); $('#filter').value = ''; activeCat = null; updateCatLegend(); paintCtx(); safe(() => localStorage.setItem('repolight-open', '[]')); paintTree(); $('#tree').scrollTop = 0; };
+// In a tour, when the step changes, the open file is centered in the explorer so you don't have to look for it.
+function centerInTree() { $('#tree .node.active')?.scrollIntoView({ block: 'center', inline: 'nearest' }); }
+function folderState(path) {
+  // Empty = only README/.gitkeep (promised but without content). Generated = everything was put there by a tool (Spec Kit). Otherwise the dot weighs by own files.
+  const inside = FILES.filter((r) => r.startsWith(path + '/'));
+  const real = inside.filter((r) => !/(^|\/)(README\.md|\.gitkeep)$/i.test(r));
+  const n = ACTIVITY[path] || 0;
+  if (!real.length) return { cls: 'placeholder', alpha: 0, tag: 'empty', title: 'README only: the folder is promised but has no real content' };
+  if (real.every((r) => /(^|\/)(\.specify\/|\.claude\/skills\/speckit-)/.test(r))) return { cls: 'generated', alpha: 0.35, tag: 'Spec Kit', title: `${real.length} files generated by Spec Kit (not hand-written)` };
+  const alpha = Math.max(0.2, Math.min(1, Math.log1p(real.length) / Math.log1p(MAX_REAL)));
+  return { cls: real.length >= 15 ? 'rich' : '', alpha, tag: '', title: `${real.length} own files · touched by ${n} commits` };
+}
+// Categories come from /api/tree. A folder takes the category icon if everything inside belongs to one category;
+// if it mixes several, it shows the icons of the categories it contains.
+function folderCats(path) {
+  if (!CATS.length) return { single: null, several: [] };
+  const inside = FILES.filter((r) => r.startsWith(path + '/') && !/(^|\/)(README\.md|\.gitkeep)$/i.test(r));
+  const idx = inside.map((r) => CAT_OF.get(r) ?? -1), set = [...new Set(idx.filter((i) => i >= 0 && i < CATS.length))].sort((a, b) => a - b);
+  const single = set.length === 1 && idx.every((i) => i >= 0) ? CATS[set[0]] : null;
+  return { single, several: single ? [] : set.map((i) => CATS[i]) };
+}
+function paintCatLegend() {
+  const el = $('#cat-legend');
+  el.hidden = !CATS.length;
+  el.innerHTML = CATS.map((c, i) => `<button type="button" class="cat-chip" data-i="${i}" aria-pressed="false" title="${esc(c.description || '')}">${c.icon ? esc(c.icon) + ' ' : ''}${esc(c.name)}</button>`).join('');
+  for (const b of el.querySelectorAll('button')) b.onclick = () => { const i = +b.dataset.i; activeCat = activeCat === i ? null : i; updateCatLegend(); paintTree(); paintCtx(); };
+}
+function updateCatLegend() { for (const b of document.querySelectorAll('#cat-legend button')) b.setAttribute('aria-pressed', String(activeCat === +b.dataset.i)); }
+function fileIcon(r) { const e = r.split('.').pop().toLowerCase(); return { md: '📝', png: '🖼️', jpg: '🖼️', svg: '🖼️', json: '🧾', sql: '🗄️', py: '🐍', sh: '⚙️', yaml: '⚙️', yml: '⚙️' }[e] || '📄'; }
+function expandTo(path) { const ps = path.split('/'); for (let i = 1; i < ps.length; i++) openDirs.add(ps.slice(0, i).join('/')); }
+
+// ---------- center ----------
+function crumbs(path) {
+  const ps = path ? path.split('/') : [];
+  let h = `<a href="#">${esc($('#r-name').textContent)}</a>`;
+  ps.forEach((p, i) => { const r = ps.slice(0, i + 1).join('/'); h += `<span>/</span>` + (i === ps.length - 1 ? `<b>${esc(p)}</b>` : `<a href="#${encodeURIComponent(r)}">${esc(p)}</a>`); });
+  return `<div class="crumbs">${h}</div>`;
+}
+async function commitsOf(path, dest) {
+  const { commits } = await api('/api/log?path=' + encodeURIComponent(path));
+  if (commits.length) dest.innerHTML = commits.slice(0, 3).map((c) => `<div><code>${esc(c.hash)}</code> ${esc(c.title)} · ${esc(c.author)} · ${esc(c.when)}</div>`).join('');
+}
+async function openFolder(path) {
+  current = { type: 'dir', path }; expandTo(path + '/x'); if (path) openDirs.add(path); paintTree(); paintCtx(); if (TOUR) paintBar();
+  const pref = path ? path + '/' : '';
+  const inside = FILES.filter((r) => r.startsWith(pref));
+  if (path && !inside.length) { $('#center').innerHTML = crumbs(path) + '<div class="empty">That path does not exist.</div>'; return; }
+  const dirs = new Set(), files = [];
+  for (const r of inside) { const rest = r.slice(pref.length); rest.includes('/') ? dirs.add(rest.split('/')[0]) : files.push(rest); }
+  let h = crumbs(path) + '<div class="commits" id="c-log"></div><div class="box list">';
+  for (const d of [...dirs].sort()) h += `<a class="row" href="#${encodeURIComponent(pref + d)}">📁 ${esc(d)}</a>`;
+  for (const f of files.sort()) h += `<a class="row" href="#${encodeURIComponent(pref + f)}">${fileIcon(f)} ${esc(f)}</a>`;
+  h += '</div>';
+  const readme = files.find((f) => /^readme\.md$/i.test(f));
+  if (readme) h += `<div class="box" style="margin-top:16px"><div class="box-head">📖 ${esc(readme)}</div><div class="md" id="readme"></div></div>`;
+  $('#center').innerHTML = h; $('#center').scrollTop = 0;
+  commitsOf(path, $('#c-log'));
+  if (readme) { const d = await api('/api/file?path=' + encodeURIComponent(pref + readme)); $('#readme').innerHTML = md(d.text || '', pref); }
+}
+const LANGS = { ts: 'typescript', tsx: 'typescript', js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'javascript', py: 'python', sql: 'sql', sh: 'bash', json: 'json',
+  yml: 'yaml', yaml: 'yaml', md: 'markdown', css: 'css', html: 'xml', toml: 'ini', prisma: 'typescript', dockerfile: 'dockerfile' };
+function langOf(r) { const n = r.split('/').pop().toLowerCase(); if (n.startsWith('dockerfile')) return 'dockerfile'; return LANGS[n.split('.').pop()]; }
+function splitLines(html) {
+  // highlight.js may open a <span> on one line and close it on another: reopen the open ones on every line.
+  const out = []; let stack = [], line = '';
+  const re = /(<span[^>]*>)|(<\/span>)|(\n)|([^<\n]+|<)/g; let m;
+  while ((m = re.exec(html))) {
+    if (m[1]) { stack.push(m[1]); line += m[1]; }
+    else if (m[2]) { stack.pop(); line += m[2]; }
+    else if (m[3]) { out.push(line + '</span>'.repeat(stack.length)); line = stack.join(''); }
+    else line += m[4];
+  }
+  out.push(line + '</span>'.repeat(stack.length));
+  return out;
+}
+let mdView = true;
+async function openFile(path, fromLine, toLine, op = {}) {
+  current = { type: 'file', path }; expandTo(path); paintTree(); paintCtx(); if (TOUR) { paintBar(); centerInTree(); }
+  const ext = path.split('.').pop().toLowerCase();
+  let h = crumbs(path) + '<div class="commits" id="c-log"></div>';
+  if (['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp'].includes(ext)) {
+    $('#center').innerHTML = h + `<div class="box"><div class="box-head">Image</div><div style="padding:16px;text-align:center"><img style="max-width:100%" src="/raw?path=${encodeURIComponent(path)}" alt="${esc(path)}"></div></div>`;
+    return commitsOf(path, $('#c-log'));
+  }
+  const d = await api('/api/file?path=' + encodeURIComponent(path));
+  if (d.error || d.binary || d.large) {
+    $('#center').innerHTML = h + `<div class="box"><div class="empty">${d.error ? 'Cannot be displayed.' : d.binary ? 'Binary file.' : 'File too large to display.'} <a href="/raw?path=${encodeURIComponent(path)}" target="_blank" rel="noopener">Open raw</a></div></div>`;
+    return commitsOf(path, $('#c-log'));
+  }
+  const lines = d.text.split('\n'); if (lines.at(-1) === '') lines.pop();
+  const isMd = ext === 'md';
+  h += `<div class="box"><div class="box-head"><span>${lines.length} lines · ${(d.size / 1024).toFixed(1)} KB</span><div class="right">` +
+    (isMd ? `<button class="btn ${mdView ? 'on' : ''}" id="b-view" type="button">View</button><button class="btn ${mdView ? '' : 'on'}" id="b-code" type="button">Code</button>` : '') +
+    `<button class="btn" id="b-ask" type="button">💡 Ask about this file</button><a class="btn" href="/raw?path=${encodeURIComponent(path)}" target="_blank" rel="noopener">Raw</a></div></div><div id="content"></div></div>`;
+  $('#center').innerHTML = h;
+  commitsOf(path, $('#c-log'));
+  $('#b-ask').onclick = () => { $('#input').value = `Explain what ${path} does and why it is designed this way.`; $('#input').focus(); };
+  const paintCode = () => {
+    const l = langOf(path);
+    let html; try { html = l && hljs.getLanguage(l) ? hljs.highlight(d.text, { language: l, ignoreIllegals: true }).value : esc(d.text); } catch { html = esc(d.text); }
+    const parts = splitLines(html);
+    $('#content').innerHTML = '<div class="code-wrap"><table class="code" id="table">' +
+      lines.map((_, i) => `<tr id="L${i + 1}"><td class="n" data-n="${i + 1}">${i + 1}</td><td class="hljs" style="background:none">${parts[i] ?? ''}</td></tr>`).join('') + '</table></div>';
+    $('#table').addEventListener('click', (e) => { const n = e.target.closest('td.n'); if (n) location.hash = `${path}:${n.dataset.n}`; });
+    if (fromLine) {
+      const end = toLine || fromLine;
+      for (let i = fromLine; i <= end; i++) document.getElementById('L' + i)?.classList.add('mark', ...(op.tour ? ['tour'] : []));
+      // A range that fits: center it by its midpoint. A range taller than the view: start from its first line.
+      const first = document.getElementById('L' + fromLine), last = document.getElementById('L' + end);
+      if (first && last && last.getBoundingClientRect().bottom - first.getBoundingClientRect().top > $('#center').clientHeight * 0.85) {
+        $('#center').scrollTop += first.getBoundingClientRect().top - $('#center').getBoundingClientRect().top - 12;
+      } else document.getElementById('L' + Math.floor((fromLine + end) / 2))?.scrollIntoView({ block: 'center' });
+    } else $('#center').scrollTop = 0;
+  };
+  const paint = () => { if (isMd && mdView && !fromLine) { $('#content').innerHTML = `<div class="md">${md(d.text, path.includes('/') ? path.replace(/[^/]+$/, '') : '')}</div>`; $('#center').scrollTop = 0; } else paintCode(); };
+  if (isMd) { $('#b-view').onclick = () => { mdView = true; fromLine = null; openFile(path); }; $('#b-code').onclick = () => { mdView = false; openFile(path); }; }
+  paint();
+}
+function md(text, base) {
+  const html = DOMPurify.sanitize(marked.parse(text, { gfm: true }));
+  const t = document.createElement('div'); t.innerHTML = html;
+  for (const a of t.querySelectorAll('a[href]')) {
+    const h = a.getAttribute('href'); if (/^(https?:|mailto:|#)/.test(h)) { if (/^https?:/.test(h)) { a.target = '_blank'; a.rel = 'noopener'; } continue; }
+    const r = normalizePath(base + h.replace(/^\.\//, '')); a.setAttribute('href', '#' + r);
+  }
+  for (const img of t.querySelectorAll('img[src]')) { const s = img.getAttribute('src'); if (!/^(https?:|data:)/.test(s)) img.src = '/raw?path=' + encodeURIComponent(normalizePath(base + s.replace(/^\.\//, ''))); }
+  for (const c of t.querySelectorAll('pre code')) safe(() => hljs.highlightElement(c));
+  return t.innerHTML;
+}
+function normalizePath(r) { const out = []; for (const p of r.split('#')[0].split('/')) { if (p === '..') out.pop(); else if (p && p !== '.') out.push(p); } return out.join('/'); }
+
+// ---------- tours (CodeTour format) ----------
+const tourKey = 'repolight-tour-' + location.port;
+const tourList = $('#tour-list'), bTour = $('#b-tour');
+function saveTour() { safe(() => TOUR ? sessionStorage.setItem(tourKey, JSON.stringify({ id: TOUR.id, step: TOUR.step })) : sessionStorage.removeItem(tourKey)); }
+const stepHash = (id, n) => `tour=${encodeURIComponent(id)}&step=${n}`;
+function goStep(n) { if (TOUR && n >= 1 && n <= TOUR.steps.length) location.hash = stepHash(TOUR.id, n); }
+
+async function openTourList() {
+  tourList.hidden = false; bTour.setAttribute('aria-expanded', 'true');
+  tourList.innerHTML = '<div class="empty">Loading…</div>';
+  const { tours } = await api('/api/tours');
+  tourList.innerHTML = tours.length
+    ? '<h2>Guided tours</h2>' + tours.map((r) => `<button type="button" data-id="${esc(r.id)}" class="${TOUR?.id === r.id ? 'active' : ''}"><b>${esc(r.title)}</b><small>${r.steps} steps · ${esc(r.description || '')}</small></button>`).join('')
+    : '<div class="empty">No tours yet. Put <code>.tour</code> files in the repository\'s <code>.tours/</code> folder or start with <code>--tours DIR</code>.</div>';
+  for (const b of tourList.querySelectorAll('button[data-id]')) b.onclick = () => { closeTourList(); location.hash = stepHash(b.dataset.id, 1); };
+  tourList.querySelector('button')?.focus();
+}
+function closeTourList(returnFocus) { tourList.hidden = true; bTour.setAttribute('aria-expanded', 'false'); if (returnFocus) bTour.focus(); }
+bTour.onclick = () => (tourList.hidden ? openTourList() : closeTourList());
+document.addEventListener('click', (e) => { if (!tourList.hidden && !tourList.contains(e.target) && e.target !== bTour) closeTourList(); });
+
+async function loadTour(id, n, navigate) {
+  if (!TOUR || TOUR.id !== id) {
+    const r = await fetch('/api/tour?id=' + encodeURIComponent(id || '')).then((x) => x.json()).catch(() => ({ error: true }));
+    if (r.error) { if (navigate) $('#center').innerHTML = `<div class="empty">Tour "${esc(id || '')}" not found.</div>`; return; }
+    TOUR = { ...r, step: 1 };
+  }
+  TOUR.step = Math.max(1, Math.min(n || 1, TOUR.steps.length));
+  saveTour(); bTour.classList.add('on'); paintBar();
+  const p = TOUR.steps[TOUR.step - 1];
+  if (!navigate) { paintTree(); paintCtx(); return; }
+  if (p.file && FILE_SET.has(p.file)) await openFile(p.file, p.from, p.to, { tour: true });
+  else {
+    current = { type: 'dir', path: '' }; paintTree(); paintCtx();
+    $('#center').innerHTML = `<div class="empty">${p.file ? `The file <code>${esc(p.file)}</code> for this step is not in the repository.` : 'This step is text only: read the explanation above.'}</div>`;
+  }
+  paintBar();
+}
+
+let mapOpen = false;
+function paintBar() {
+  const b = $('#tour-bar');
+  if (!TOUR) { b.hidden = true; b.innerHTML = ''; return; }
+  const p = TOUR.steps[TOUR.step - 1], total = TOUR.steps.length;
+  const where = p.file ? `${p.file}${p.from ? `:${p.from}${p.to && p.to !== p.from ? `-${p.to}` : ''}` : ''}` : '';
+  const away = p.file && !(current.type === 'file' && current.path === p.file);
+  b.hidden = false;
+  b.innerHTML = `<div class="tour-head"><span aria-hidden="true">🧭</span><span class="tour-title">${esc(TOUR.title)}</span><span class="chip">Step ${TOUR.step} of ${total}</span>
+      ${TOUR.broken ? `<span class="chip" style="color:var(--err);border-color:var(--err)">${TOUR.broken} broken step${TOUR.broken > 1 ? 's' : ''}</span>` : ''}
+      <div class="tour-nav">
+        ${away ? '<button class="btn" type="button" id="tour-back">↩ Back to step</button>' : ''}
+        <button class="btn" type="button" id="tour-prev" ${TOUR.step === 1 ? 'disabled' : ''} aria-keyshortcuts="ArrowLeft">← Previous</button>
+        <button class="btn" type="button" id="tour-next" ${TOUR.step === total ? 'disabled' : ''} aria-keyshortcuts="ArrowRight">Next →</button>
+        <button class="btn ${mapOpen ? 'on' : ''}" type="button" id="tour-map-b" aria-expanded="${mapOpen}" aria-controls="tour-map">Steps ▾</button>
+        <button class="btn" type="button" id="tour-ask">💡 Ask about this step</button>
+        <button class="btn" type="button" id="tour-exit">Exit tour</button>
+      </div></div>
+    <div class="tour-step" aria-live="polite">
+      <h2>${TOUR.step}. ${esc(p.title)}</h2>
+      ${where ? `<div class="tour-where">${esc(where)}</div>` : ''}
+      ${p.broken ? `<div class="tour-warn" role="note">⚠ Broken step: ${esc(p.reason || 'could not be located')}.${p.from ? ' Showing the saved line, which may not match.' : ''}</div>` : ''}
+      <div class="tour-desc">${md(p.description || '', '')}</div>
+    </div>
+    <div class="tour-map" id="tour-map" ${mapOpen ? '' : 'hidden'}><ol>${TOUR.steps.map((x) => `<li><button type="button" data-n="${x.n}" class="${x.broken ? 'broken' : ''}" ${x.n === TOUR.step ? 'aria-current="step"' : ''}>
+      <span class="num">${x.n}</span><span>${x.broken ? '⚠ ' : ''}${esc(x.title)}<small>${esc(x.file ? `${x.file}${x.from ? ':' + x.from : ''}` : 'text only')}</small></span></button></li>`).join('')}</ol></div>`;
+  $('#tour-prev').onclick = () => goStep(TOUR.step - 1);
+  $('#tour-next').onclick = () => goStep(TOUR.step + 1);
+  $('#tour-map-b').onclick = () => { mapOpen = !mapOpen; paintBar(); $('#tour-map-b').focus(); };
+  $('#tour-exit').onclick = exitTour;
+  $('#tour-ask').onclick = () => { $('#input').value = `Explain step ${TOUR.step} of the tour ("${p.title}"): what this code does, why it is built this way, and what a reviewer might ask about it.`; $('#input').focus(); };
+  const back = $('#tour-back'); if (back) back.onclick = () => {
+    const h = stepHash(TOUR.id, TOUR.step);
+    if (decodeURIComponent(location.hash.slice(1)) === decodeURIComponent(h)) loadTour(TOUR.id, TOUR.step, true); else location.hash = h;
+  };
+  for (const x of b.querySelectorAll('.tour-map button')) x.onclick = () => goStep(+x.dataset.n);
+}
+function exitTour() {
+  const path = current.type === 'file' ? current.path : '';
+  TOUR = null; mapOpen = false; saveTour(); bTour.classList.remove('on'); paintBar(); paintTree(); paintCtx();
+  if (location.hash.includes('tour=')) history.replaceState(null, '', '#' + path);
+  bTour.focus();
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !tourList.hidden) return closeTourList(true);
+  if (!TOUR || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+  const t = e.target; if (t.closest && t.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); goStep(TOUR.step + 1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); goStep(TOUR.step - 1); }
+});
+
+// ---------- search ----------
+$('#search').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.value.trim()) location.hash = 'search=' + encodeURIComponent(e.target.value.trim()); });
+async function search(q) {
+  $('#search').value = q;
+  $('#center').innerHTML = `<div class="crumbs">Results for <b>${esc(q)}</b></div><div class="empty">Searching…</div>`;
+  const { results } = await api('/api/search?q=' + encodeURIComponent(q));
+  if (!results.length) { $('#center').innerHTML = `<div class="crumbs">No results for <b>${esc(q)}</b></div>`; return; }
+  const byFile = {}; for (const r of results) (byFile[r.path] ||= []).push(r);
+  let h = `<div class="crumbs">${results.length}${results.length >= 150 ? '+' : ''} results for <b>${esc(q)}</b> in ${Object.keys(byFile).length} files</div>`;
+  const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+  for (const [path, hs] of Object.entries(byFile)) {
+    h += `<div class="box" style="margin-bottom:12px"><div class="box-head"><a href="#${encodeURIComponent(path)}">${esc(path)}</a></div>`;
+    for (const x of hs) h += `<div class="hit" data-h="${esc(path)}:${x.line}"><b>${x.line}</b>  ${esc(x.text).replace(re, (m) => `<mark>${m}</mark>`)}</div>`;
+    h += '</div>';
+  }
+  $('#center').innerHTML = h;
+  for (const el of document.querySelectorAll('.hit')) el.onclick = () => { location.hash = el.dataset.h; };
+}
+
+// ---------- selection → repolight ----------
+const floating = $('#floating');
+document.addEventListener('mouseup', (e) => {
+  if (e.target === floating) return;
+  setTimeout(() => {
+    const s = getSelection(), t = s && s.toString().trim();
+    if (!t || !$('#center').contains(s.anchorNode)) { floating.style.display = 'none'; return; }
+    const r = s.getRangeAt(0).getBoundingClientRect();
+    floating.style.left = Math.min(r.left, innerWidth - 220) + 'px'; floating.style.top = Math.max(8, r.top - 40) + 'px'; floating.style.display = 'block';
+    floating.dataset.text = t;
+  }, 10);
+});
+floating.onclick = () => {
+  selection = floating.dataset.text.slice(0, 4000); floating.style.display = 'none'; getSelection().removeAllRanges(); paintCtx();
+  if (!$('#input').value.trim()) $('#input').value = 'What does this do and why is it like this?';
+  $('#input').focus();
+};
+function paintCtx() {
+  let h = current.type === 'file' ? `<span class="chip">📄 ${esc(current.path)}</span>` : `<span class="chip">📁 ${esc(current.path || 'root')}</span>`;
+  if (TOUR) { const p = TOUR.steps[TOUR.step - 1]; h += `<span class="chip tour" title="${esc(TOUR.title)}">🧭 step ${TOUR.step}: ${esc(p.title)}</span>`; }
+  if (activeCat !== null && CATS[activeCat]) { const c = CATS[activeCat]; h += `<span class="chip cat" title="${esc(c.description || '')}">${c.icon ? esc(c.icon) + ' ' : ''}${esc(c.name)}</span>`; }
+  if (selection) h += `<span class="chip sel" title="${esc(selection)}">✂ selection (${selection.split('\n').length} lines)<button type="button" class="x" id="clear-sel" aria-label="Remove selection">✕</button></span>`;
+  $('#ctx').innerHTML = h;
+  const q = $('#clear-sel'); if (q) q.onclick = () => { selection = ''; paintCtx(); };
+}
+
+// ---------- thread ----------
+const threadKey = 'repolight-thread-' + location.port;
+thread = JSON.parse(safe(() => sessionStorage.getItem(threadKey)) || '[]');
+function saveThread() { safe(() => sessionStorage.setItem(threadKey, JSON.stringify(thread.slice(-30)))); }
+function linkRefs(html) {
+  // `path/file.ext:12` → link that opens the file at that line (only if the file exists).
+  return html.replace(/(<code>)?([\w@.\-\/\[\]()]+\.[A-Za-z0-9]+)(?::(\d+)(?:-(\d+))?)?(<\/code>)?/g, (m, a, path, l1, l2, b) => {
+    const r = path.replace(/^\.\//, ''); if (!FILE_SET.has(r)) return m;
+    const target = r + (l1 ? `:${l1}` + (l2 ? `-${l2}` : '') : '');
+    return `<a class="ref" href="#${encodeURIComponent(target).replace(/%2F/g, '/').replace(/%3A/g, ':')}">${esc(target)}</a>`;
+  });
+}
+function renderAI(text) { return linkRefs(DOMPurify.sanitize(marked.parse(text || '', { gfm: true }))); }
+function paintThread(mode) {
+  const c = $('#thread'), prev = c.scrollTop;
+  c.classList.remove('has-thread');
+  if (!thread.length) {
+    c.innerHTML = `<div class="help"><p>Ask me anything about the repository. I use the open file as context, whatever you select (💡 button), and a repo search with the words of your question.</p>
+      <button type="button">How is this repository organized and what does each part do?</button>
+      <button type="button">Where is the main entry point and how does a request flow through the code?</button>
+      <button type="button">How are errors handled and logged?</button>
+      <button type="button">What tough questions could I be asked about this file?</button></div>`;
+    for (const b of c.querySelectorAll('.help button')) b.onclick = () => { $('#input').value = b.textContent; send(); };
+    return;
+  }
+  c.innerHTML = thread.map((m) => m.role === 'user'
+    ? `<div class="msg user">${esc(m.content)}${m.ctx ? `<div class="foot">${esc(m.ctx)}</div>` : ''}</div>`
+    : `<div class="msg ai ${m.error ? 'err' : ''}">${m.error ? esc(m.content) : renderAI(m.content)}${m.foot ? `<div class="foot">${esc(m.foot)}</div>` : ''}</div>`).join('');
+  c.classList.add('has-thread');
+  if (mode === 'keep') c.scrollTop = prev;
+  else { const us = c.querySelectorAll('.msg.user'), u = us[us.length - 1]; // raise the last question to the top edge of the container (once)
+    c.scrollTop = u ? u.getBoundingClientRect().top - c.getBoundingClientRect().top + c.scrollTop - 14 : 0; }
+}
+$('#new-thread').onclick = () => { thread = []; saveThread(); paintThread(); };
+$('#input').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+$('#ask').addEventListener('submit', (e) => { e.preventDefault(); send(); });
+async function send() {
+  const q = $('#input').value.trim(); if (!q || busy) return;
+  busy = true; $('#send').disabled = true; $('#input').value = '';
+  const path = current.type === 'file' ? current.path : null;
+  const tour = TOUR ? { id: TOUR.id, step: TOUR.step } : null;
+  const category = activeCat !== null && CATS[activeCat] ? String(CATS[activeCat].id) : undefined;
+  thread.push({ role: 'user', content: q, ctx: [path && `📄 ${path}`, selection && '✂ with selection', TOUR && `🧭 step ${TOUR.step}`, category !== undefined && `🏷 ${CATS[activeCat].name}`].filter(Boolean).join(' · ') });
+  const resp = { role: 'assistant', content: '' }; thread.push(resp); paintThread();
+  const bubble = $('#thread').lastElementChild; bubble.classList.add('blink');
+  const t0 = performance.now();
+  try {
+    const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ thread: thread.slice(0, -1).map(({ role, content }) => ({ role, content })), path, selection, tour, category }) });
+    const reader = r.body.getReader(), dec = new TextDecoder(); let buf = '', usage = null, model = '';
+    for (;;) {
+      const { value, done } = await reader.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i; while ((i = buf.indexOf('\n\n')) >= 0) {
+        const line = buf.slice(0, i); buf = buf.slice(i + 2);
+        if (!line.startsWith('data:')) continue;
+        const ev = JSON.parse(line.slice(5));
+        if (ev.t) { resp.content += ev.t; bubble.innerHTML = renderAI(resp.content); } // without touching the scroll during the stream
+        if (ev.error) { resp.content = ev.error; resp.error = true; }
+        if (ev.usage) usage = ev.usage;
+        if (ev.context) model = ev.context.model;
+      }
+    }
+    resp.foot = `${model} · ${((performance.now() - t0) / 1000).toFixed(1)} s` + (usage ? ` · ${usage.total_tokens} tokens` : '');
+  } catch (e) { resp.content = 'Could not reach the local server. Is repolight still running?'; resp.error = true; }
+  selection = ''; paintCtx(); busy = false; $('#send').disabled = false; saveThread(); paintThread('keep');
+}
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+"""Build the prompt context sent with every question."""
+
+from __future__ import annotations
+
+import re
+
+from .mapping import Category, assign
+from .providers import Provider
+from .repo import Repo
+from .safety import MAX_FILE_BYTES
+from .tours import Tours
+
+STOPWORDS = frozenset(
+    ["the", "a", "an", "of", "to", "in", "is", "it", "what", "how", "where", "which", "why", "does", "do", "this", "that", "these", "those", "for", "with", "from", "and", "or", "not", "are", "was", "be", "file", "code", "el", "la", "los", "las", "un", "una", "de", "del", "que", "como", "donde", "cual", "por", "para", "con", "es", "esto", "este", "esta", "archivo", "codigo"])
+
+LANGUAGES = {
+    "en": "Answer in English.",
+    "es": "Answer in neutral Spanish (use «tú», never «vos»).",
+    "auto": "Answer in the language of the user's question.",
+}
+
+SYSTEM = """You are repolight, an assistant that explains the code of a repository to the person who is reading it.
+Be direct and concrete.
+Rules:
+- Rely on the context provided (file tree, open file, selected fragment, search matches). If something is not in the context, say so and suggest which file to open.
+- Always cite locations as `path/to/file.ext:line` (no prefixes) so they can be opened with a click.
+- Explain the why as well as the what: design decisions, risks, alternatives. Do not invent functions or files.
+- Use short code blocks only when they add something.
+- If a guided tour is active, answer within that step and connect it with the previous and next steps.
+- If a category is active, favour files that belong to it and say when the answer leaves it.
+"""
+
+
+def keywords(text: str, limit: int = 4) -> list[str]:
+    tokens = re.findall(r"[A-Za-z_][A-Za-z0-9_\-.]{2,}", text)
+    ranked = sorted(tokens, key=lambda t: (-(any(c.isupper() for c in t[1:]) or "_" in t or "." in t), -len(t)))
+    seen: set[str] = set()
+    out = []
+    for token in ranked:
+        low = token.lower()
+        if low in STOPWORDS or low in seen:
+            continue
+        seen.add(low)
+        out.append(token)
+    return out[:limit]
+
+
+def tour_context(tours: Tours | None, request) -> str | None:
+    """The browser sends only `{id, step}`; the text of the step is always read on the server."""
+    if not tours or not isinstance(request, dict):
+        return None
+    tour = tours.get(str(request.get("id") or ""))
+    try:
+        n = int(request.get("step") or 0)
+    except (TypeError, ValueError):
+        return None
+    if not tour or not 1 <= n <= len(tour["steps"]):
+        return None
+    step = tour["steps"][n - 1]
+    where = "(no file)"
+    if step["file"]:
+        where = f"{step['file']}:{step['from']}"
+        if step["to"] and step["to"] != step["from"]:
+            where += f"-{step['to']}"
+    index = "\n".join(f"{'→' if s['n'] == n else ' '} {s['n']}. {s['title']} ({s['file'] or 'text'})" for s in tour["steps"])
+    return (f"## Active tour: «{tour['title']}» · step {n} of {len(tour['steps'])}\n"
+            f"The user is following this guided tour and is on this step. If the question is ambiguous (\"this\", \"this step\", \"why like that\"), "
+            f"it refers to this step.\n### Step {n}: {step['title']}\nLocation: {where}\n{step['description'][:3000]}\n"
+            f"### Steps of the tour\n{index[:2500]}")
+
+
+def build(repo: Repo, provider: Provider, categories: list[Category], path: str | None, selection: str | None,
+          question: str, tour: str | None = None, category_id: str | None = None) -> str:
+    parts = []
+    info = repo.info()
+    head = f"Repository: {info['name']}"
+    if repo.is_git:
+        head += f" (branch {info.get('branch')}, {info.get('commits')} commits; last: {info.get('last')})"
+    parts.append(head)
+    if categories:
+        parts.append("## Categories of this repository\n" + "\n".join(
+            f"- {c.icon} {c.name}: {c.description} [{', '.join(c.paths)}]" for c in categories))
+    active = next((c for c in categories if c.id == category_id), None)
+    if active:
+        parts.append(f"## Active category: {active.name}\nThe user is focusing on this category.")
+    if tour:
+        parts.append(tour)
+
+    files = repo.files()
+    if active:  # put the active category's files first so a truncated tree keeps them
+        flags = assign(files, categories)
+        index = categories.index(active)
+        files = [f for f, c in zip(files, flags, strict=False) if c == index] + [f for f, c in zip(files, flags, strict=False) if c != index]
+    tree = "\n".join(files)
+    if len(tree) > provider.tree_budget:
+        tree = tree[: provider.tree_budget] + "\n… (tree truncated)"
+    parts.append("## Repository files\n" + tree)
+
+    if path:
+        target = repo.resolve(path)
+        if target and target.stat().st_size <= MAX_FILE_BYTES:
+            try:
+                text = target.read_text(encoding="utf-8")
+                numbered = "\n".join(f"{i + 1:>4}| {line}" for i, line in enumerate(text.splitlines()))
+                if len(numbered) > provider.file_budget:
+                    numbered = numbered[: provider.file_budget] + "\n… (file truncated)"
+                parts.append(f"## Open file: {path}\n```\n{numbered}\n```")
+            except UnicodeDecodeError:
+                parts.append(f"## Open file: {path} (binary)")
+    if selection:
+        parts.append(f"## Fragment selected by the user\n```\n{selection[:4000]}\n```")
+
+    hits: list[str] = []
+    for word in keywords(question + " " + (selection or "")):
+        for hit in repo.search(word, limit=6):
+            if hit["path"] != path:
+                hits.append(f"{hit['path']}:{hit['line']}: {hit['text'].strip()}")
+    if hits:
+        parts.append("## Matches in other files (git grep for words in the question)\n" + "\n".join(dict.fromkeys(hits))[:4000])
+    return "\n\n".join(parts)
