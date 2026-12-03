@@ -31,7 +31,8 @@ header{position:relative;display:flex;align-items:center;gap:14px;padding:10px 1
 .repo b{font-size:16px}.meta{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis}
 .chip{border:1px solid var(--border);border-radius:999px;padding:1px 8px;font-size:12px;color:var(--muted);background:var(--bg)}
 #search{margin-left:auto;width:min(340px,40vw);padding:6px 10px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--ink)}
-#theme{border:1px solid var(--border);background:var(--bg);border-radius:6px;padding:5px 9px;cursor:pointer}
+#theme,#lang{border:1px solid var(--border);background:var(--bg);border-radius:6px;padding:5px 9px;cursor:pointer}
+#lang{font-size:12px;font-weight:600}
 #b-tour{border:1px solid var(--border);background:var(--bg);border-radius:6px;padding:5px 10px;cursor:pointer;font-size:13px;white-space:nowrap}
 #b-tour:hover{background:var(--bg3)}#b-tour[aria-expanded="true"],#b-tour.on{border-color:var(--focus);color:var(--focus);background:var(--focus-bg)}
 button:focus-visible,a:focus-visible,.node:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -149,35 +150,36 @@ form#ask{border-top:1px solid var(--border);padding:10px 12px;display:flex;flex-
 <body>
 <header>
   <div class="repo"><b id="r-name">…</b><span class="chip" id="r-branch"></span><span class="meta" id="r-last"></span></div>
-  <input id="search" type="search" placeholder="Search the code (Enter)" aria-label="Search the code">
-  <button id="b-tour" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="tour-list">🧭 Tours</button>
-  <button id="theme" type="button" title="Toggle theme" aria-label="Toggle theme">◐</button>
-  <div id="tour-list" role="dialog" aria-label="Available tours" hidden></div>
+  <input id="search" type="search" data-i18n-placeholder="search.ph" data-i18n-aria="search.aria">
+  <button id="b-tour" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="tour-list" data-i18n="tours.btn"></button>
+  <button id="lang" type="button" data-i18n-title="lang.switch" data-i18n-aria="lang.switch">ES</button>
+  <button id="theme" type="button" data-i18n-title="theme.toggle" data-i18n-aria="theme.toggle">◐</button>
+  <div id="tour-list" role="dialog" data-i18n-aria="tours.dialog" hidden></div>
 </header>
 <main>
-  <nav id="side" aria-label="Files">
-    <div id="filter-row"><input id="filter" type="search" placeholder="Filter files…" aria-label="Filter files"><button id="collapse" type="button" title="Collapse all folders" aria-label="Collapse all folders">⊟</button></div>
-    <div class="legend"><span><span class="dot" style="--a:1"></span>lots of original work</span><span><span class="dot" style="--a:.3"></span>little</span><span><span class="dot" style="background:var(--accent);opacity:.5"></span>generated</span><span><span class="dot" style="background:none;border:1px dashed currentColor"></span>empty (README only)</span></div>
-    <div class="legend cats" id="cat-legend" role="group" aria-label="Filter by category" hidden></div>
+  <nav id="side" data-i18n-aria="files.aria">
+    <div id="filter-row"><input id="filter" type="search" data-i18n-placeholder="filter.ph" data-i18n-aria="filter.aria"><button id="collapse" type="button" data-i18n-title="collapse" data-i18n-aria="collapse">⊟</button></div>
+    <div class="legend"><span><span class="dot" style="--a:1"></span><span data-i18n="legend.rich"></span></span><span><span class="dot" style="--a:.3"></span><span data-i18n="legend.little"></span></span><span><span class="dot" style="background:var(--accent);opacity:.5"></span><span data-i18n="legend.generated"></span></span><span><span class="dot" style="background:none;border:1px dashed currentColor"></span><span data-i18n="legend.empty"></span></span></div>
+    <div class="legend cats" id="cat-legend" role="group" data-i18n-aria="cats.aria" hidden></div>
     <div id="tree"></div>
   </nav>
   <div class="handle" data-var="--w-tree" data-side="left"></div>
   <div id="middle">
-    <section id="tour-bar" aria-label="Guided tour" hidden></section>
+    <section id="tour-bar" data-i18n-aria="tourbar.aria" hidden></section>
     <section id="center" aria-live="polite"></section>
   </div>
   <div class="handle" data-var="--w-focus" data-side="right"></div>
   <aside id="focus" aria-label="repolight">
-    <div class="focus-head"><span>💡</span><b>repolight</b><span class="chip" id="f-model"></span><button class="btn" id="new-thread" type="button">New thread</button></div>
+    <div class="focus-head"><span>💡</span><b>repolight</b><span class="chip" id="f-model"></span><button class="btn" id="new-thread" type="button" data-i18n="thread.new"></button></div>
     <div id="ctx"></div>
     <div id="thread"></div>
     <form id="ask">
-      <textarea id="input" placeholder="Ask about the code… (Enter sends, Shift+Enter for a new line)" aria-label="Question"></textarea>
-      <div class="send-row"><span id="f-status">Context: open file + selection + repo search</span><button id="send" type="submit">Ask</button></div>
+      <textarea id="input" data-i18n-placeholder="input.ph" data-i18n-aria="input.aria"></textarea>
+      <div class="send-row"><span id="f-status" data-i18n="status.ctx"></span><button id="send" type="submit" data-i18n="send"></button></div>
     </form>
   </aside>
 </main>
-<button id="floating" type="button">💡 Ask about this</button>
+<button id="floating" type="button" data-i18n="floating"></button>
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -186,6 +188,224 @@ let CATS = [], CAT_OF = new Map(), activeCat = null; // categories from /api/tre
 let TOUR = null; // active tour: { id, title, steps: [...], step }
 const openDirs = new Set(JSON.parse(safe(() => localStorage.getItem('repolight-open')) || '[]'));
 function safe(f) { try { return f(); } catch { return null; } }
+
+// ---------- i18n ----------
+const I18N = {
+  en: {
+    "search.ph": "Search the code (Enter)",
+    "search.aria": "Search the code",
+    "tours.btn": "🧭 Tours",
+    "tours.dialog": "Available tours",
+    "tours.loading": "Loading…",
+    "tours.title": "Guided tours",
+    "tours.item": "{count} · {desc}",
+    "tours.none": "No tours yet. Put <code>.tour</code> files in the repository's <code>.tours/</code> folder or start with <code>--tours DIR</code>.",
+    "tours.notfound": "Tour \"{id}\" not found.",
+    "tours.nofile": "The file <code>{file}</code> for this step is not in the repository.",
+    "tours.textonly": "This step is text only: read the explanation above.",
+    "theme.toggle": "Toggle theme",
+    "lang.switch": "Switch to Spanish",
+    "files.aria": "Files",
+    "filter.ph": "Filter files…",
+    "filter.aria": "Filter files",
+    "collapse": "Collapse all folders",
+    "legend.rich": "lots of original work",
+    "legend.little": "little",
+    "legend.generated": "generated",
+    "legend.empty": "empty (README only)",
+    "cats.aria": "Filter by category",
+    "tourbar.aria": "Guided tour",
+    "thread.new": "New thread",
+    "input.ph": "Ask about the code… (Enter sends, Shift+Enter for a new line)",
+    "input.aria": "Question",
+    "status.ctx": "Context: open file + selection + repo search",
+    "send": "Ask",
+    "floating": "💡 Ask about this",
+    "repo.nogit": "no git",
+    "repo.branch": "⎇ {branch} · {commits}",
+    "repo.nokey": "no key",
+    "tree.empty": "No matching files.",
+    "folder.tag.empty": "empty",
+    "folder.title.empty": "README only: the folder is promised but has no real content",
+    "folder.title.generated_one": "{n} file generated by Spec Kit (not hand-written)",
+    "folder.title.generated_other": "{n} files generated by Spec Kit (not hand-written)",
+    "folder.title.own": "{files} · touched by {commits}",
+    "n.ownfiles_one": "{n} own file",
+    "n.ownfiles_other": "{n} own files",
+    "n.commits_one": "{n} commit",
+    "n.commits_other": "{n} commits",
+    "n.steps_one": "{n} step",
+    "n.steps_other": "{n} steps",
+    "n.lines_one": "{n} line",
+    "n.lines_other": "{n} lines",
+    "n.files_one": "{n} file",
+    "n.files_other": "{n} files",
+    "n.results_one": "{n} result",
+    "n.results_other": "{n} results",
+    "tour.numtitle": "Tour steps in this file",
+    "ctx.root": "root",
+    "ctx.step": "step {n}: {title}",
+    "ctx.sel": "✂ selection ({lines})",
+    "ctx.rmsel": "Remove selection",
+    "path.missing": "That path does not exist.",
+    "img": "Image",
+    "file.err": "Cannot be displayed.",
+    "file.binary": "Binary file.",
+    "file.large": "File too large to display.",
+    "file.openraw": "Open raw",
+    "file.meta": "{lines} · {kb} KB",
+    "file.view": "View",
+    "file.code": "Code",
+    "file.ask": "💡 Ask about this file",
+    "file.raw": "Raw",
+    "file.prompt": "Explain what {path} does and why it is designed this way.",
+    "bar.step": "Step {n} of {total}",
+    "bar.broken_one": "{n} broken step",
+    "bar.broken_other": "{n} broken steps",
+    "bar.back": "↩ Back to step",
+    "bar.prev": "← Previous",
+    "bar.next": "Next →",
+    "bar.steps": "Steps ▾",
+    "bar.ask": "💡 Ask about this step",
+    "bar.exit": "Exit tour",
+    "bar.brokenstep": "⚠ Broken step: {reason}.",
+    "bar.noloc": "could not be located",
+    "bar.saved": " Showing the saved line, which may not match.",
+    "bar.textonly": "text only",
+    "bar.prompt": "Explain step {n} of the tour (\"{title}\"): what this code does, why it is built this way, and what a reviewer might ask about it.",
+    "search.for": "Results for <b>{q}</b>",
+    "search.searching": "Searching…",
+    "search.none": "No results for <b>{q}</b>",
+    "search.summary": "{results} for <b>{q}</b> in {files}",
+    "floating.default": "What does this do and why is it like this?",
+    "help.intro": "Ask me anything about the repository. I use the open file as context, whatever you select (💡 button), and a repo search with the words of your question.",
+    "help.q1": "How is this repository organized and what does each part do?",
+    "help.q2": "Where is the main entry point and how does a request flow through the code?",
+    "help.q3": "How are errors handled and logged?",
+    "help.q4": "What tough questions could I be asked about this file?",
+    "send.sel": "✂ with selection",
+    "send.step": "🧭 step {n}",
+    "foot.time": "{s} s",
+    "foot.tokens": "{n} tokens",
+    "err.server": "Could not reach the local server. Is repolight still running?",
+  },
+  // @@es-begin
+  es: {
+    "search.ph": "Busca en el código (Enter)",
+    "search.aria": "Buscar en el código",
+    "tours.btn": "🧭 Recorridos",
+    "tours.dialog": "Recorridos disponibles",
+    "tours.loading": "Cargando…",
+    "tours.title": "Recorridos guiados",
+    "tours.item": "{count} · {desc}",
+    "tours.none": "Aún no hay recorridos. Coloca archivos <code>.tour</code> en la carpeta <code>.tours/</code> del repositorio o inicia con <code>--tours DIR</code>.",
+    "tours.notfound": "No se encontró el recorrido «{id}».",
+    "tours.nofile": "El archivo <code>{file}</code> de este paso no está en el repositorio.",
+    "tours.textonly": "Este paso es solo texto: lee la explicación de arriba.",
+    "theme.toggle": "Cambiar tema",
+    "lang.switch": "Cambiar a inglés",
+    "files.aria": "Archivos",
+    "filter.ph": "Filtrar archivos…",
+    "filter.aria": "Filtrar archivos",
+    "collapse": "Contraer todas las carpetas",
+    "legend.rich": "mucho trabajo propio",
+    "legend.little": "poco",
+    "legend.generated": "generado",
+    "legend.empty": "vacío (solo README)",
+    "cats.aria": "Filtrar por categoría",
+    "tourbar.aria": "Recorrido guiado",
+    "thread.new": "Nuevo hilo",
+    "input.ph": "Pregunta sobre el código… (Enter envía, Shift+Enter para una nueva línea)",
+    "input.aria": "Pregunta",
+    "status.ctx": "Contexto: archivo abierto + selección + búsqueda en el repositorio",
+    "send": "Preguntar",
+    "floating": "💡 Preguntar sobre esto",
+    "repo.nogit": "sin git",
+    "repo.branch": "⎇ {branch} · {commits}",
+    "repo.nokey": "sin clave",
+    "tree.empty": "No hay archivos que coincidan.",
+    "folder.tag.empty": "vacía",
+    "folder.title.empty": "Solo README: la carpeta está prometida pero no tiene contenido real",
+    "folder.title.generated_one": "{n} archivo generado por Spec Kit (no escrito a mano)",
+    "folder.title.generated_other": "{n} archivos generados por Spec Kit (no escritos a mano)",
+    "folder.title.own": "{files} · modificada por {commits}",
+    "n.ownfiles_one": "{n} archivo propio",
+    "n.ownfiles_other": "{n} archivos propios",
+    "n.commits_one": "{n} commit",
+    "n.commits_other": "{n} commits",
+    "n.steps_one": "{n} paso",
+    "n.steps_other": "{n} pasos",
+    "n.lines_one": "{n} línea",
+    "n.lines_other": "{n} líneas",
+    "n.files_one": "{n} archivo",
+    "n.files_other": "{n} archivos",
+    "n.results_one": "{n} resultado",
+    "n.results_other": "{n} resultados",
+    "tour.numtitle": "Pasos del recorrido en este archivo",
+    "ctx.root": "raíz",
+    "ctx.step": "paso {n}: {title}",
+    "ctx.sel": "✂ selección ({lines})",
+    "ctx.rmsel": "Quitar selección",
+    "path.missing": "Esa ruta no existe.",
+    "img": "Imagen",
+    "file.err": "No se puede mostrar.",
+    "file.binary": "Archivo binario.",
+    "file.large": "Archivo demasiado grande para mostrarlo.",
+    "file.openraw": "Abrir sin formato",
+    "file.meta": "{lines} · {kb} KB",
+    "file.view": "Vista",
+    "file.code": "Código",
+    "file.ask": "💡 Preguntar sobre este archivo",
+    "file.raw": "Sin formato",
+    "file.prompt": "Explica qué hace {path} y por qué está diseñado así.",
+    "bar.step": "Paso {n} de {total}",
+    "bar.broken_one": "{n} paso roto",
+    "bar.broken_other": "{n} pasos rotos",
+    "bar.back": "↩ Volver al paso",
+    "bar.prev": "← Anterior",
+    "bar.next": "Siguiente →",
+    "bar.steps": "Pasos ▾",
+    "bar.ask": "💡 Preguntar sobre este paso",
+    "bar.exit": "Salir del recorrido",
+    "bar.brokenstep": "⚠ Paso roto: {reason}.",
+    "bar.noloc": "no se pudo localizar",
+    "bar.saved": " Se muestra la línea guardada, que puede no coincidir.",
+    "bar.textonly": "solo texto",
+    "bar.prompt": "Explica el paso {n} del recorrido («{title}»): qué hace este código, por qué está construido así y qué podría preguntar un revisor.",
+    "search.for": "Resultados para <b>{q}</b>",
+    "search.searching": "Buscando…",
+    "search.none": "Sin resultados para <b>{q}</b>",
+    "search.summary": "{results} para <b>{q}</b> en {files}",
+    "floating.default": "¿Qué hace esto y por qué está así?",
+    "help.intro": "Pregúntame lo que quieras sobre el repositorio. Uso como contexto el archivo abierto, lo que selecciones (botón 💡) y una búsqueda en el repositorio con las palabras de tu pregunta.",
+    "help.q1": "¿Cómo está organizado este repositorio y qué hace cada parte?",
+    "help.q2": "¿Dónde está el punto de entrada principal y cómo recorre una petición el código?",
+    "help.q3": "¿Cómo se manejan y registran los errores?",
+    "help.q4": "¿Qué preguntas difíciles podrían hacerme sobre este archivo?",
+    "send.sel": "✂ con selección",
+    "send.step": "🧭 paso {n}",
+    "foot.time": "{s} s",
+    "foot.tokens": "{n} tokens",
+    "err.server": "No se pudo conectar con el servidor local. ¿Sigue en marcha repolight?",
+  },
+  // @@es-end
+};
+let LANG = 'en';
+const pickLang = (lang) => safe(() => localStorage.getItem('repolight-lang')) || (lang === 'es' || lang === 'en' ? lang : (/^es/i.test(navigator.language || '') ? 'es' : 'en'));
+const t = (key, params) => String(I18N[LANG]?.[key] ?? I18N.en[key] ?? key).replace(/\{(\w+)\}/g, (m, k) => (params && k in params ? params[k] : m));
+const tn = (key, n, params) => t(key + (n === 1 ? '_one' : '_other'), { n, ...params });
+function applyI18n() {
+  document.documentElement.lang = LANG;
+  for (const el of document.querySelectorAll('[data-i18n]')) el.innerHTML = t(el.dataset.i18n);
+  for (const el of document.querySelectorAll('[data-i18n-placeholder]')) el.placeholder = t(el.dataset.i18nPlaceholder);
+  for (const el of document.querySelectorAll('[data-i18n-title]')) el.title = t(el.dataset.i18nTitle);
+  for (const el of document.querySelectorAll('[data-i18n-aria]')) el.setAttribute('aria-label', t(el.dataset.i18nAria));
+  $('#lang').textContent = LANG === 'es' ? 'EN' : 'ES';
+}
+function setLang(lang) { LANG = lang; applyI18n(); }
+// Provisional language until /api/info tells us the server's preference.
+setLang(pickLang());
+$('#lang').onclick = () => { safe(() => localStorage.setItem('repolight-lang', LANG === 'es' ? 'en' : 'es')); location.reload(); };
 
 // ---------- theme ----------
 const savedTheme = safe(() => localStorage.getItem('repolight-theme'));
@@ -210,11 +430,12 @@ for (const handle of document.querySelectorAll('.handle')) {
 const api = (p) => fetch(p).then((r) => r.json());
 async function init() {
   const [info, tree] = await Promise.all([api('/api/info'), api('/api/tree')]);
+  setLang(pickLang(info.lang));
   document.title = `${info.name} · repolight`;
   $('#r-name').textContent = info.name;
-  $('#r-branch').textContent = info.git ? `⎇ ${info.branch} · ${info.commits} commits` : 'no git';
+  $('#r-branch').textContent = info.git ? t('repo.branch', { branch: info.branch, commits: tn('n.commits', info.commits) }) : t('repo.nogit');
   $('#r-last').textContent = info.last || '';
-  $('#f-model').textContent = info.model || 'no key';
+  $('#f-model').textContent = info.model || t('repo.nokey');
   FILES = tree.files || []; FILE_SET = new Set(FILES); ACTIVITY = tree.activity || {}; MAX_REAL = FILES.filter((r) => r.startsWith('src/')).length || 50;
   CATS = tree.categories || [];
   const fc = tree.file_category || [];
@@ -252,7 +473,7 @@ function paintTree() {
   if (activeCat !== null) list = list.filter((r) => CAT_OF.get(r) === activeCat);
   const forceOpen = Boolean(f) || activeCat !== null;
   const cont = $('#tree'); cont.innerHTML = '';
-  if (!list.length) cont.innerHTML = '<div class="empty">No matching files.</div>';
+  if (!list.length) cont.innerHTML = `<div class="empty">${t('tree.empty')}</div>`;
   const paint = (node, base, dest) => {
     for (const d of Object.keys(node).filter((k) => k !== '__f').sort()) {
       const path = base ? `${base}/${d}` : d, open = forceOpen || openDirs.has(path);
@@ -273,7 +494,7 @@ function paintTree() {
       const inTour = TOUR ? TOUR.steps.filter((p) => p.file === r).map((p) => p.n) : [];
       if (inTour.length) el.className += ' in-tour' + (inTour.includes(TOUR.step) ? ' tour-current' : '');
       el.innerHTML = `<span class="ic"></span>${fileIcon(r)} ${esc(r.split('/').pop())}` +
-        (inTour.length ? `<span class="tour-num" title="Tour steps in this file">🧭 ${inTour.join(', ')}</span>` : '');
+        (inTour.length ? `<span class="tour-num" title="${esc(t('tour.numtitle'))}">🧭 ${inTour.join(', ')}</span>` : '');
       el.title = r; makeNode(el, () => { location.hash = r; });
       dest.appendChild(el);
     }
@@ -290,10 +511,10 @@ function folderState(path) {
   const inside = FILES.filter((r) => r.startsWith(path + '/'));
   const real = inside.filter((r) => !/(^|\/)(README\.md|\.gitkeep)$/i.test(r));
   const n = ACTIVITY[path] || 0;
-  if (!real.length) return { cls: 'placeholder', alpha: 0, tag: 'empty', title: 'README only: the folder is promised but has no real content' };
-  if (real.every((r) => /(^|\/)(\.specify\/|\.claude\/skills\/speckit-)/.test(r))) return { cls: 'generated', alpha: 0.35, tag: 'Spec Kit', title: `${real.length} files generated by Spec Kit (not hand-written)` };
+  if (!real.length) return { cls: 'placeholder', alpha: 0, tag: t('folder.tag.empty'), title: t('folder.title.empty') };
+  if (real.every((r) => /(^|\/)(\.specify\/|\.claude\/skills\/speckit-)/.test(r))) return { cls: 'generated', alpha: 0.35, tag: 'Spec Kit', title: tn('folder.title.generated', real.length) };
   const alpha = Math.max(0.2, Math.min(1, Math.log1p(real.length) / Math.log1p(MAX_REAL)));
-  return { cls: real.length >= 15 ? 'rich' : '', alpha, tag: '', title: `${real.length} own files · touched by ${n} commits` };
+  return { cls: real.length >= 15 ? 'rich' : '', alpha, tag: '', title: t('folder.title.own', { files: tn('n.ownfiles', real.length), commits: tn('n.commits', n) }) };
 }
 // Categories come from /api/tree. A folder takes the category icon if everything inside belongs to one category;
 // if it mixes several, it shows the icons of the categories it contains.
@@ -329,7 +550,7 @@ async function openFolder(path) {
   current = { type: 'dir', path }; expandTo(path + '/x'); if (path) openDirs.add(path); paintTree(); paintCtx(); if (TOUR) paintBar();
   const pref = path ? path + '/' : '';
   const inside = FILES.filter((r) => r.startsWith(pref));
-  if (path && !inside.length) { $('#center').innerHTML = crumbs(path) + '<div class="empty">That path does not exist.</div>'; return; }
+  if (path && !inside.length) { $('#center').innerHTML = crumbs(path) + `<div class="empty">${t('path.missing')}</div>`; return; }
   const dirs = new Set(), files = [];
   for (const r of inside) { const rest = r.slice(pref.length); rest.includes('/') ? dirs.add(rest.split('/')[0]) : files.push(rest); }
   let h = crumbs(path) + '<div class="commits" id="c-log"></div><div class="box list">';
@@ -364,22 +585,22 @@ async function openFile(path, fromLine, toLine, op = {}) {
   const ext = path.split('.').pop().toLowerCase();
   let h = crumbs(path) + '<div class="commits" id="c-log"></div>';
   if (['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp'].includes(ext)) {
-    $('#center').innerHTML = h + `<div class="box"><div class="box-head">Image</div><div style="padding:16px;text-align:center"><img style="max-width:100%" src="/raw?path=${encodeURIComponent(path)}" alt="${esc(path)}"></div></div>`;
+    $('#center').innerHTML = h + `<div class="box"><div class="box-head">${t('img')}</div><div style="padding:16px;text-align:center"><img style="max-width:100%" src="/raw?path=${encodeURIComponent(path)}" alt="${esc(path)}"></div></div>`;
     return commitsOf(path, $('#c-log'));
   }
   const d = await api('/api/file?path=' + encodeURIComponent(path));
   if (d.error || d.binary || d.large) {
-    $('#center').innerHTML = h + `<div class="box"><div class="empty">${d.error ? 'Cannot be displayed.' : d.binary ? 'Binary file.' : 'File too large to display.'} <a href="/raw?path=${encodeURIComponent(path)}" target="_blank" rel="noopener">Open raw</a></div></div>`;
+    $('#center').innerHTML = h + `<div class="box"><div class="empty">${d.error ? t('file.err') : d.binary ? t('file.binary') : t('file.large')} <a href="/raw?path=${encodeURIComponent(path)}" target="_blank" rel="noopener">${t('file.openraw')}</a></div></div>`;
     return commitsOf(path, $('#c-log'));
   }
   const lines = d.text.split('\n'); if (lines.at(-1) === '') lines.pop();
   const isMd = ext === 'md';
-  h += `<div class="box"><div class="box-head"><span>${lines.length} lines · ${(d.size / 1024).toFixed(1)} KB</span><div class="right">` +
-    (isMd ? `<button class="btn ${mdView ? 'on' : ''}" id="b-view" type="button">View</button><button class="btn ${mdView ? '' : 'on'}" id="b-code" type="button">Code</button>` : '') +
-    `<button class="btn" id="b-ask" type="button">💡 Ask about this file</button><a class="btn" href="/raw?path=${encodeURIComponent(path)}" target="_blank" rel="noopener">Raw</a></div></div><div id="content"></div></div>`;
+  h += `<div class="box"><div class="box-head"><span>${t('file.meta', { lines: tn('n.lines', lines.length), kb: (d.size / 1024).toFixed(1) })}</span><div class="right">` +
+    (isMd ? `<button class="btn ${mdView ? 'on' : ''}" id="b-view" type="button">${t('file.view')}</button><button class="btn ${mdView ? '' : 'on'}" id="b-code" type="button">${t('file.code')}</button>` : '') +
+    `<button class="btn" id="b-ask" type="button">${t('file.ask')}</button><a class="btn" href="/raw?path=${encodeURIComponent(path)}" target="_blank" rel="noopener">${t('file.raw')}</a></div></div><div id="content"></div></div>`;
   $('#center').innerHTML = h;
   commitsOf(path, $('#c-log'));
-  $('#b-ask').onclick = () => { $('#input').value = `Explain what ${path} does and why it is designed this way.`; $('#input').focus(); };
+  $('#b-ask').onclick = () => { $('#input').value = t('file.prompt', { path }); $('#input').focus(); };
   const paintCode = () => {
     const l = langOf(path);
     let html; try { html = l && hljs.getLanguage(l) ? hljs.highlight(d.text, { language: l, ignoreIllegals: true }).value : esc(d.text); } catch { html = esc(d.text); }
@@ -423,11 +644,11 @@ function goStep(n) { if (TOUR && n >= 1 && n <= TOUR.steps.length) location.hash
 
 async function openTourList() {
   tourList.hidden = false; bTour.setAttribute('aria-expanded', 'true');
-  tourList.innerHTML = '<div class="empty">Loading…</div>';
+  tourList.innerHTML = `<div class="empty">${t('tours.loading')}</div>`;
   const { tours } = await api('/api/tours');
   tourList.innerHTML = tours.length
-    ? '<h2>Guided tours</h2>' + tours.map((r) => `<button type="button" data-id="${esc(r.id)}" class="${TOUR?.id === r.id ? 'active' : ''}"><b>${esc(r.title)}</b><small>${r.steps} steps · ${esc(r.description || '')}</small></button>`).join('')
-    : '<div class="empty">No tours yet. Put <code>.tour</code> files in the repository\'s <code>.tours/</code> folder or start with <code>--tours DIR</code>.</div>';
+    ? `<h2>${t('tours.title')}</h2>` + tours.map((r) => `<button type="button" data-id="${esc(r.id)}" class="${TOUR?.id === r.id ? 'active' : ''}"><b>${esc(r.title)}</b><small>${esc(t('tours.item', { count: tn('n.steps', r.steps), desc: r.description || '' }))}</small></button>`).join('')
+    : `<div class="empty">${t('tours.none')}</div>`;
   for (const b of tourList.querySelectorAll('button[data-id]')) b.onclick = () => { closeTourList(); location.hash = stepHash(b.dataset.id, 1); };
   tourList.querySelector('button')?.focus();
 }
@@ -438,7 +659,7 @@ document.addEventListener('click', (e) => { if (!tourList.hidden && !tourList.co
 async function loadTour(id, n, navigate) {
   if (!TOUR || TOUR.id !== id) {
     const r = await fetch('/api/tour?id=' + encodeURIComponent(id || '')).then((x) => x.json()).catch(() => ({ error: true }));
-    if (r.error) { if (navigate) $('#center').innerHTML = `<div class="empty">Tour "${esc(id || '')}" not found.</div>`; return; }
+    if (r.error) { if (navigate) $('#center').innerHTML = `<div class="empty">${t('tours.notfound', { id: esc(id || '') })}</div>`; return; }
     TOUR = { ...r, step: 1 };
   }
   TOUR.step = Math.max(1, Math.min(n || 1, TOUR.steps.length));
@@ -448,7 +669,7 @@ async function loadTour(id, n, navigate) {
   if (p.file && FILE_SET.has(p.file)) await openFile(p.file, p.from, p.to, { tour: true });
   else {
     current = { type: 'dir', path: '' }; paintTree(); paintCtx();
-    $('#center').innerHTML = `<div class="empty">${p.file ? `The file <code>${esc(p.file)}</code> for this step is not in the repository.` : 'This step is text only: read the explanation above.'}</div>`;
+    $('#center').innerHTML = `<div class="empty">${p.file ? t('tours.nofile', { file: esc(p.file) }) : t('tours.textonly')}</div>`;
   }
   paintBar();
 }
@@ -461,29 +682,29 @@ function paintBar() {
   const where = p.file ? `${p.file}${p.from ? `:${p.from}${p.to && p.to !== p.from ? `-${p.to}` : ''}` : ''}` : '';
   const away = p.file && !(current.type === 'file' && current.path === p.file);
   b.hidden = false;
-  b.innerHTML = `<div class="tour-head"><span aria-hidden="true">🧭</span><span class="tour-title">${esc(TOUR.title)}</span><span class="chip">Step ${TOUR.step} of ${total}</span>
-      ${TOUR.broken ? `<span class="chip" style="color:var(--err);border-color:var(--err)">${TOUR.broken} broken step${TOUR.broken > 1 ? 's' : ''}</span>` : ''}
+  b.innerHTML = `<div class="tour-head"><span aria-hidden="true">🧭</span><span class="tour-title">${esc(TOUR.title)}</span><span class="chip">${t('bar.step', { n: TOUR.step, total })}</span>
+      ${TOUR.broken ? `<span class="chip" style="color:var(--err);border-color:var(--err)">${tn('bar.broken', TOUR.broken)}</span>` : ''}
       <div class="tour-nav">
-        ${away ? '<button class="btn" type="button" id="tour-back">↩ Back to step</button>' : ''}
-        <button class="btn" type="button" id="tour-prev" ${TOUR.step === 1 ? 'disabled' : ''} aria-keyshortcuts="ArrowLeft">← Previous</button>
-        <button class="btn" type="button" id="tour-next" ${TOUR.step === total ? 'disabled' : ''} aria-keyshortcuts="ArrowRight">Next →</button>
-        <button class="btn ${mapOpen ? 'on' : ''}" type="button" id="tour-map-b" aria-expanded="${mapOpen}" aria-controls="tour-map">Steps ▾</button>
-        <button class="btn" type="button" id="tour-ask">💡 Ask about this step</button>
-        <button class="btn" type="button" id="tour-exit">Exit tour</button>
+        ${away ? `<button class="btn" type="button" id="tour-back">${t('bar.back')}</button>` : ''}
+        <button class="btn" type="button" id="tour-prev" ${TOUR.step === 1 ? 'disabled' : ''} aria-keyshortcuts="ArrowLeft">${t('bar.prev')}</button>
+        <button class="btn" type="button" id="tour-next" ${TOUR.step === total ? 'disabled' : ''} aria-keyshortcuts="ArrowRight">${t('bar.next')}</button>
+        <button class="btn ${mapOpen ? 'on' : ''}" type="button" id="tour-map-b" aria-expanded="${mapOpen}" aria-controls="tour-map">${t('bar.steps')}</button>
+        <button class="btn" type="button" id="tour-ask">${t('bar.ask')}</button>
+        <button class="btn" type="button" id="tour-exit">${t('bar.exit')}</button>
       </div></div>
     <div class="tour-step" aria-live="polite">
       <h2>${TOUR.step}. ${esc(p.title)}</h2>
       ${where ? `<div class="tour-where">${esc(where)}</div>` : ''}
-      ${p.broken ? `<div class="tour-warn" role="note">⚠ Broken step: ${esc(p.reason || 'could not be located')}.${p.from ? ' Showing the saved line, which may not match.' : ''}</div>` : ''}
+      ${p.broken ? `<div class="tour-warn" role="note">${esc(t('bar.brokenstep', { reason: p.reason || t('bar.noloc') }))}${p.from ? esc(t('bar.saved')) : ''}</div>` : ''}
       <div class="tour-desc">${md(p.description || '', '')}</div>
     </div>
     <div class="tour-map" id="tour-map" ${mapOpen ? '' : 'hidden'}><ol>${TOUR.steps.map((x) => `<li><button type="button" data-n="${x.n}" class="${x.broken ? 'broken' : ''}" ${x.n === TOUR.step ? 'aria-current="step"' : ''}>
-      <span class="num">${x.n}</span><span>${x.broken ? '⚠ ' : ''}${esc(x.title)}<small>${esc(x.file ? `${x.file}${x.from ? ':' + x.from : ''}` : 'text only')}</small></span></button></li>`).join('')}</ol></div>`;
+      <span class="num">${x.n}</span><span>${x.broken ? '⚠ ' : ''}${esc(x.title)}<small>${esc(x.file ? `${x.file}${x.from ? ':' + x.from : ''}` : t('bar.textonly'))}</small></span></button></li>`).join('')}</ol></div>`;
   $('#tour-prev').onclick = () => goStep(TOUR.step - 1);
   $('#tour-next').onclick = () => goStep(TOUR.step + 1);
   $('#tour-map-b').onclick = () => { mapOpen = !mapOpen; paintBar(); $('#tour-map-b').focus(); };
   $('#tour-exit').onclick = exitTour;
-  $('#tour-ask').onclick = () => { $('#input').value = `Explain step ${TOUR.step} of the tour ("${p.title}"): what this code does, why it is built this way, and what a reviewer might ask about it.`; $('#input').focus(); };
+  $('#tour-ask').onclick = () => { $('#input').value = t('bar.prompt', { n: TOUR.step, title: p.title }); $('#input').focus(); };
   const back = $('#tour-back'); if (back) back.onclick = () => {
     const h = stepHash(TOUR.id, TOUR.step);
     if (decodeURIComponent(location.hash.slice(1)) === decodeURIComponent(h)) loadTour(TOUR.id, TOUR.step, true); else location.hash = h;
@@ -508,11 +729,11 @@ document.addEventListener('keydown', (e) => {
 $('#search').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.value.trim()) location.hash = 'search=' + encodeURIComponent(e.target.value.trim()); });
 async function search(q) {
   $('#search').value = q;
-  $('#center').innerHTML = `<div class="crumbs">Results for <b>${esc(q)}</b></div><div class="empty">Searching…</div>`;
+  $('#center').innerHTML = `<div class="crumbs">${t('search.for', { q: esc(q) })}</div><div class="empty">${t('search.searching')}</div>`;
   const { results } = await api('/api/search?q=' + encodeURIComponent(q));
-  if (!results.length) { $('#center').innerHTML = `<div class="crumbs">No results for <b>${esc(q)}</b></div>`; return; }
+  if (!results.length) { $('#center').innerHTML = `<div class="crumbs">${t('search.none', { q: esc(q) })}</div>`; return; }
   const byFile = {}; for (const r of results) (byFile[r.path] ||= []).push(r);
-  let h = `<div class="crumbs">${results.length}${results.length >= 150 ? '+' : ''} results for <b>${esc(q)}</b> in ${Object.keys(byFile).length} files</div>`;
+  let h = `<div class="crumbs">${t('search.summary', { results: tn('n.results', results.length, { n: results.length + (results.length >= 150 ? '+' : '') }), q: esc(q), files: tn('n.files', Object.keys(byFile).length) })}</div>`;
   const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
   for (const [path, hs] of Object.entries(byFile)) {
     h += `<div class="box" style="margin-bottom:12px"><div class="box-head"><a href="#${encodeURIComponent(path)}">${esc(path)}</a></div>`;
@@ -537,14 +758,14 @@ document.addEventListener('mouseup', (e) => {
 });
 floating.onclick = () => {
   selection = floating.dataset.text.slice(0, 4000); floating.style.display = 'none'; getSelection().removeAllRanges(); paintCtx();
-  if (!$('#input').value.trim()) $('#input').value = 'What does this do and why is it like this?';
+  if (!$('#input').value.trim()) $('#input').value = t('floating.default');
   $('#input').focus();
 };
 function paintCtx() {
-  let h = current.type === 'file' ? `<span class="chip">📄 ${esc(current.path)}</span>` : `<span class="chip">📁 ${esc(current.path || 'root')}</span>`;
-  if (TOUR) { const p = TOUR.steps[TOUR.step - 1]; h += `<span class="chip tour" title="${esc(TOUR.title)}">🧭 step ${TOUR.step}: ${esc(p.title)}</span>`; }
+  let h = current.type === 'file' ? `<span class="chip">📄 ${esc(current.path)}</span>` : `<span class="chip">📁 ${esc(current.path || t('ctx.root'))}</span>`;
+  if (TOUR) { const p = TOUR.steps[TOUR.step - 1]; h += `<span class="chip tour" title="${esc(TOUR.title)}">🧭 ${esc(t('ctx.step', { n: TOUR.step, title: p.title }))}</span>`; }
   if (activeCat !== null && CATS[activeCat]) { const c = CATS[activeCat]; h += `<span class="chip cat" title="${esc(c.description || '')}">${c.icon ? esc(c.icon) + ' ' : ''}${esc(c.name)}</span>`; }
-  if (selection) h += `<span class="chip sel" title="${esc(selection)}">✂ selection (${selection.split('\n').length} lines)<button type="button" class="x" id="clear-sel" aria-label="Remove selection">✕</button></span>`;
+  if (selection) h += `<span class="chip sel" title="${esc(selection)}">${esc(t('ctx.sel', { lines: tn('n.lines', selection.split('\n').length) }))}<button type="button" class="x" id="clear-sel" aria-label="${esc(t('ctx.rmsel'))}">✕</button></span>`;
   $('#ctx').innerHTML = h;
   const q = $('#clear-sel'); if (q) q.onclick = () => { selection = ''; paintCtx(); };
 }
@@ -566,11 +787,11 @@ function paintThread(mode) {
   const c = $('#thread'), prev = c.scrollTop;
   c.classList.remove('has-thread');
   if (!thread.length) {
-    c.innerHTML = `<div class="help"><p>Ask me anything about the repository. I use the open file as context, whatever you select (💡 button), and a repo search with the words of your question.</p>
-      <button type="button">How is this repository organized and what does each part do?</button>
-      <button type="button">Where is the main entry point and how does a request flow through the code?</button>
-      <button type="button">How are errors handled and logged?</button>
-      <button type="button">What tough questions could I be asked about this file?</button></div>`;
+    c.innerHTML = `<div class="help"><p>${t('help.intro')}</p>
+      <button type="button">${t('help.q1')}</button>
+      <button type="button">${t('help.q2')}</button>
+      <button type="button">${t('help.q3')}</button>
+      <button type="button">${t('help.q4')}</button></div>`;
     for (const b of c.querySelectorAll('.help button')) b.onclick = () => { $('#input').value = b.textContent; send(); };
     return;
   }
@@ -591,7 +812,7 @@ async function send() {
   const path = current.type === 'file' ? current.path : null;
   const tour = TOUR ? { id: TOUR.id, step: TOUR.step } : null;
   const category = activeCat !== null && CATS[activeCat] ? String(CATS[activeCat].id) : undefined;
-  thread.push({ role: 'user', content: q, ctx: [path && `📄 ${path}`, selection && '✂ with selection', TOUR && `🧭 step ${TOUR.step}`, category !== undefined && `🏷 ${CATS[activeCat].name}`].filter(Boolean).join(' · ') });
+  thread.push({ role: 'user', content: q, ctx: [path && `📄 ${path}`, selection && t('send.sel'), TOUR && t('send.step', { n: TOUR.step }), category !== undefined && `🏷 ${CATS[activeCat].name}`].filter(Boolean).join(' · ') });
   const resp = { role: 'assistant', content: '' }; thread.push(resp); paintThread();
   const bubble = $('#thread').lastElementChild; bubble.classList.add('blink');
   const t0 = performance.now();
@@ -612,8 +833,8 @@ async function send() {
         if (ev.context) model = ev.context.model;
       }
     }
-    resp.foot = `${model} · ${((performance.now() - t0) / 1000).toFixed(1)} s` + (usage ? ` · ${usage.total_tokens} tokens` : '');
-  } catch (e) { resp.content = 'Could not reach the local server. Is repolight still running?'; resp.error = true; }
+    resp.foot = `${model} · ${t('foot.time', { s: ((performance.now() - t0) / 1000).toFixed(1) })}` + (usage ? ` · ${t('foot.tokens', { n: usage.total_tokens })}` : '');
+  } catch (e) { resp.content = t('err.server'); resp.error = true; }
   selection = ''; paintCtx(); busy = false; $('#send').disabled = false; saveThread(); paintThread('keep');
 }
 init();

@@ -73,7 +73,7 @@ def make_handler(app: App):
                 return self.end_headers()
             if url.path == "/api/info":
                 data = repo.info()
-                data.update(provider=app.provider.name if app.provider else None, model=app.model)
+                data.update(provider=app.provider.name if app.provider else None, model=app.model, lang=app.lang)
                 return self._json(data)
             if url.path == "/api/tree":
                 files = repo.files()
