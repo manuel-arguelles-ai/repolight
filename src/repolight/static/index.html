@@ -116,7 +116,8 @@ table.code tr.mark td{background:var(--sel)}
 #focus{display:flex;flex-direction:column;min-height:0;background:var(--bg2);border-left:1px solid var(--border)}
 .focus-head{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border)}
 .focus-head b{font-size:15px}.focus-head #copy-last{margin-left:auto}.focus-head #copy-last:disabled{opacity:.45;cursor:default}
-#ctx{padding:8px 14px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;gap:6px}
+.ctx-row{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border);padding-right:14px}.ctx-row .switch{margin-left:auto;flex:none}
+#ctx{padding:8px 14px;font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:0}
 #ctx .chip{background:var(--bg)}#ctx .chip.sel{border-color:var(--focus);color:var(--focus);background:var(--focus-bg)}
 #ctx .x{cursor:pointer;margin-left:4px;border:0;background:none;padding:0;font-size:inherit}
 #ctx .chip.tour{border-color:var(--focus);color:var(--focus);background:var(--focus-bg)}
@@ -177,11 +178,11 @@ form#ask{border-top:1px solid var(--border);padding:10px 12px;display:flex;flex-
   <div class="handle" data-var="--w-focus" data-side="right"></div>
   <aside id="focus" aria-label="repolight">
     <div class="focus-head"><span>💡</span><b>repolight</b><span class="chip" id="f-model"></span><button class="btn" id="copy-last" type="button" data-i18n="copy.last" disabled></button><button class="btn" id="new-thread" type="button" data-i18n="thread.new"></button></div>
-    <div id="ctx"></div>
+    <div class="ctx-row"><div id="ctx"></div><label class="switch" data-i18n-title="short.title"><input type="checkbox" id="short" role="switch"><span class="track"></span><span data-i18n="short.label"></span></label></div>
     <div id="thread"></div>
     <form id="ask">
       <textarea id="input" data-i18n-placeholder="input.ph" data-i18n-aria="input.aria"></textarea>
-      <div class="send-row"><label class="switch" data-i18n-title="short.title"><input type="checkbox" id="short" role="switch"><span class="track"></span><span data-i18n="short.label"></span></label><span id="f-status" data-i18n="status.ctx"></span><button id="send" type="submit" data-i18n="send"></button></div>
+      <div class="send-row"><span id="f-status" data-i18n="status.ctx"></span><button id="send" type="submit" data-i18n="send"></button></div>
     </form>
   </aside>
 </main>
