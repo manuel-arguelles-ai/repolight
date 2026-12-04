@@ -144,7 +144,8 @@ def make_handler(app: App):
             try:
                 tour = context.tour_context(app.tours, data.get("tour"))
                 text = context.build(app.repo, app.provider, app.categories, data.get("path"), data.get("selection"),
-                                     str(thread[-1]["content"]), tour, data.get("category"))
+                                     str(thread[-1]["content"]), tour, data.get("category"),
+                                     recent="\n".join(str(m.get("content", ""))[:4000] for m in thread[-4:-1]))
             except Exception as error:  # never leave the page with an empty answer
                 emit({"error": f"Could not prepare the context ({type(error).__name__}: {error})."})
                 emit({"fin": True})

@@ -8,6 +8,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ### Added
 - "Copy answer" button in the assistant panel: copies the last finished answer (raw Markdown) to the clipboard, with a fallback for non-secure contexts.
 - "Short answer" switch in the chat panel (off by default, remembered between visits): asks for a brief, direct answer in plain words; the server only accepts the `full` and `concise` styles.
+- The assistant now also reads the files named in the conversation (question and last answers, by path or unique file name) and the files the open file imports with a relative path, up to 4 extra files and only files the repository lists.
 
 ## [0.1.0] - 2026-12-03
 

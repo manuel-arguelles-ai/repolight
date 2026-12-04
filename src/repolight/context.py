@@ -22,7 +22,7 @@ LANGUAGES = {
 SYSTEM = """You are repolight, an assistant that explains the code of a repository to the person who is reading it.
 Be direct and concrete.
 Rules:
-- Rely on the context provided (file tree, open file, selected fragment, search matches). If something is not in the context, say so and suggest which file to open.
+- Rely on the context provided (file tree, open file, files named in the conversation, files imported by the open file, selected fragment, search matches). If you need a file that is not in the context, name its full path: it will be included in the next turn.
 - Always cite locations as `path/to/file.ext:line` (no prefixes) so they can be opened with a click.
 - Explain the why as well as the what: design decisions, risks, alternatives. Do not invent functions or files.
 - Use short code blocks only when they add something.
@@ -85,8 +85,48 @@ def tour_context(tours: Tours | None, request) -> str | None:
             f"### Steps of the tour\n{index[:2500]}")
 
 
+MAX_RELATED = 4  # extra files besides the open one (named in the conversation first, then imports)
+IMPORT_RE = re.compile(r"""(?:from\s+|import\s*\(?\s*|require\(\s*)["'](\.{1,2}/[^"']+)["']""")
+
+
+def mentioned_files(text: str, files: list[str]) -> list[str]:
+    """Repository files named in a text, by full path (`src/tipos.ts`) or by a unique file name (`tipos.ts`)."""
+    known = set(files)
+    by_name: dict[str, list[str]] = {}
+    for f in files:
+        by_name.setdefault(f.rsplit("/", 1)[-1], []).append(f)
+    out: list[str] = []
+    for token in re.findall(r"[\w@.\-/]+\.[A-Za-z0-9]+", text):
+        token = token.strip("./`'\"").removeprefix("./")
+        hit = token if token in known else (by_name[token][0] if "/" not in token and len(by_name.get(token, [])) == 1 else None)
+        if hit and hit not in out:
+            out.append(hit)
+    return out
+
+
+def imported_files(path: str, text: str, files: list[str]) -> list[str]:
+    """Files of the repository that the open file imports with a relative path (TS/JS `./x.js` resolves to `x.ts`)."""
+    known = set(files)
+    base = path.rsplit("/", 1)[0] if "/" in path else ""
+    out: list[str] = []
+    for spec in IMPORT_RE.findall(text):
+        parts = [p for p in (base.split("/") if base else [])]
+        for piece in spec.split("/"):
+            if piece == "..":
+                parts = parts[:-1]
+            elif piece not in (".", ""):
+                parts.append(piece)
+        stem = "/".join(parts)
+        root = re.sub(r"\.(m?js|cjs|jsx)$", "", stem)
+        for cand in (stem, root + ".ts", root + ".tsx", root + ".js", root + ".mjs", root + "/index.ts", root + "/index.js"):
+            if cand in known and cand != path and cand not in out:
+                out.append(cand)
+                break
+    return out
+
+
 def build(repo: Repo, provider: Provider, categories: list[Category], path: str | None, selection: str | None,
-          question: str, tour: str | None = None, category_id: str | None = None) -> str:
+          question: str, tour: str | None = None, category_id: str | None = None, recent: str = "") -> str:
     parts = []
     info = repo.info()
     head = f"Repository: {info['name']}"
@@ -123,6 +163,31 @@ def build(repo: Repo, provider: Provider, categories: list[Category], path: str 
                 parts.append(f"## Open file: {path}\n```\n{numbered}\n```")
             except UnicodeDecodeError:
                 parts.append(f"## Open file: {path} (binary)")
+    # Other files the assistant needs: the ones named in the question or in the last messages, then the open file's imports.
+    # Only files that the repository lists (never ignored or secret files), each one with a smaller budget.
+    listed = repo.files()
+    named = [f for f in mentioned_files(question + "\n" + recent, listed) if f != path]
+    imports: list[str] = []
+    if path and (target := repo.resolve(path)) and target.stat().st_size <= MAX_FILE_BYTES:
+        try:
+            imports = [f for f in imported_files(path, target.read_text(encoding="utf-8"), listed) if f not in named]
+        except UnicodeDecodeError:
+            imports = []
+    budget = max(2000, provider.file_budget // 3)
+    for label, rel in [("Referenced file", f) for f in named] + [("Imported by the open file", f) for f in imports]:
+        if (named + imports).index(rel) >= MAX_RELATED:
+            break
+        target = repo.resolve(rel)
+        if not target or target.stat().st_size > MAX_FILE_BYTES:
+            continue
+        try:
+            body = "\n".join(f"{i + 1:>4}| {line}" for i, line in enumerate(target.read_text(encoding="utf-8").splitlines()))
+        except UnicodeDecodeError:
+            continue
+        if len(body) > budget:
+            body = body[:budget] + "\n… (file truncated)"
+        parts.append(f"## {label}: {rel}\n```\n{body}\n```")
+
     if selection:
         parts.append(f"## Fragment selected by the user\n```\n{selection[:4000]}\n```")
 
