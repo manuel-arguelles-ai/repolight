@@ -149,7 +149,7 @@ def make_handler(app: App):
                 emit({"error": f"Could not prepare the context ({type(error).__name__}: {error})."})
                 emit({"fin": True})
                 return
-            system = context.SYSTEM + "\n" + context.LANGUAGES.get(app.lang, context.LANGUAGES["en"]) + "\n\n" + text
+            system = context.system_prompt(app.lang, data.get("style")) + "\n\n" + text
             messages = [{"role": m["role"], "content": str(m.get("content", ""))[:8000]} for m in thread]
             emit({"context": {"path": data.get("path"), "chars": len(text), "model": app.model, "tour": bool(tour)}})
             try:

@@ -31,6 +31,22 @@ Rules:
 """
 
 
+# Answer styles chosen with the «Short answer» switch of the chat panel. Only these keys are accepted.
+STYLES = {
+    "full": "",
+    "concise": """Answer style: SHORT.
+- Start with the direct answer in one or two plain sentences, then at most three short bullets if they really help.
+- Use everyday words; if a technical term is unavoidable, explain it in a few words.
+- Keep the `path/to/file.ext:line` citations, but no code blocks longer than three lines and no alternatives or side notes unless they change the answer.
+- Stay under about 120 words.""",
+}
+
+
+def system_prompt(lang: str, style: str | None) -> str:
+    """Base rules + language + (optional) answer style. Unknown styles fall back to the full answer."""
+    extra = STYLES.get(style if isinstance(style, str) else "full", "") or ""
+    return SYSTEM + "\n" + LANGUAGES.get(lang, LANGUAGES["en"]) + ("\n\n" + extra if extra else "")
+
 def keywords(text: str, limit: int = 4) -> list[str]:
     tokens = re.findall(r"[A-Za-z_][A-Za-z0-9_\-.]{2,}", text)
     ranked = sorted(tokens, key=lambda t: (-(any(c.isupper() for c in t[1:]) or "_" in t or "." in t), -len(t)))

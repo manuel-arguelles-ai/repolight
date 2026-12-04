@@ -136,6 +136,12 @@ a.ref{font-family:var(--mono);font-size:.88em;background:var(--accent-bg);paddin
 .help{color:var(--muted);font-size:13px;line-height:1.6}
 .help button{display:block;text-align:left;width:100%;margin:6px 0;border:1px solid var(--border);background:var(--bg);border-radius:8px;padding:7px 10px;cursor:pointer}
 .help button:hover{border-color:var(--accent)}
+.switch{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;user-select:none;white-space:nowrap}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.switch .track{width:28px;height:16px;border-radius:999px;background:var(--border);position:relative;transition:background .15s;flex:none}
+.switch .track::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:transform .15s}
+.switch input:checked+.track{background:var(--focus)}.switch input:checked+.track::after{transform:translateX(12px)}
+.switch input:checked~span:last-child{color:var(--focus);font-weight:600}.switch input:focus-visible+.track{outline:2px solid var(--focus);outline-offset:2px}
 form#ask{border-top:1px solid var(--border);padding:10px 12px;display:flex;flex-direction:column;gap:6px}
 #input{resize:none;min-height:64px;max-height:200px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
 #input:focus,#filter:focus,#search:focus{outline:2px solid var(--accent);outline-offset:-1px}
@@ -175,7 +181,7 @@ form#ask{border-top:1px solid var(--border);padding:10px 12px;display:flex;flex-
     <div id="thread"></div>
     <form id="ask">
       <textarea id="input" data-i18n-placeholder="input.ph" data-i18n-aria="input.aria"></textarea>
-      <div class="send-row"><span id="f-status" data-i18n="status.ctx"></span><button id="send" type="submit" data-i18n="send"></button></div>
+      <div class="send-row"><label class="switch" data-i18n-title="short.title"><input type="checkbox" id="short" role="switch"><span class="track"></span><span data-i18n="short.label"></span></label><span id="f-status" data-i18n="status.ctx"></span><button id="send" type="submit" data-i18n="send"></button></div>
     </form>
   </aside>
 </main>
@@ -217,6 +223,9 @@ const I18N = {
     "tourbar.aria": "Guided tour",
     "thread.new": "New thread",
     "copy.last": "Copy answer",
+    "short.label": "Short answer",
+    "short.title": "On: a brief, direct answer in plain words. Off: the full explanation.",
+    "foot.short": "short",
     "copy.done": "✓ Copied",
     "copy.fail": "Could not copy",
     "input.ph": "Ask about the code… (Enter sends, Shift+Enter for a new line)",
@@ -319,6 +328,9 @@ const I18N = {
     "tourbar.aria": "Recorrido guiado",
     "thread.new": "Nuevo hilo",
     "copy.last": "Copiar respuesta",
+    "short.label": "Respuesta corta",
+    "short.title": "Encendido: respuesta breve y directa, en palabras simples. Apagado: la explicación completa.",
+    "foot.short": "corta",
     "copy.done": "✓ Copiada",
     "copy.fail": "No se pudo copiar",
     "input.ph": "Pregunta sobre el código… (Enter envía, Shift+Enter para una nueva línea)",
@@ -810,6 +822,9 @@ function paintThread(mode) {
     c.scrollTop = u ? u.getBoundingClientRect().top - c.getBoundingClientRect().top + c.scrollTop - 14 : 0; }
 }
 $('#new-thread').onclick = () => { thread = []; saveThread(); paintThread(); };
+// «Short answer» switch: remembered between visits; sent as style=concise|full (the server only accepts those).
+$('#short').checked = safe(() => localStorage.getItem('repolight-short')) === '1';
+$('#short').onchange = () => safe(() => localStorage.setItem('repolight-short', $('#short').checked ? '1' : '0'));
 // Copy the last finished answer (raw Markdown) to the clipboard. Falls back to execCommand outside secure contexts.
 function lastAnswer() { for (let i = thread.length - 1; i >= 0; i--) { const m = thread[i]; if (m.role === 'assistant') return m.error || !m.content ? null : m; } return null; }
 function paintCopy() { const b = $('#copy-last'); if (b) b.disabled = busy || !lastAnswer(); }
@@ -834,10 +849,10 @@ async function send() {
   thread.push({ role: 'user', content: q, ctx: [path && `📄 ${path}`, selection && t('send.sel'), TOUR && t('send.step', { n: TOUR.step }), category !== undefined && `🏷 ${CATS[activeCat].name}`].filter(Boolean).join(' · ') });
   const resp = { role: 'assistant', content: '' }; thread.push(resp); paintThread();
   const bubble = $('#thread').lastElementChild; bubble.classList.add('blink');
-  const t0 = performance.now();
+  const t0 = performance.now(), short = $('#short').checked;
   try {
     const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ thread: thread.slice(0, -1).map(({ role, content }) => ({ role, content })), path, selection, tour, category }) });
+      body: JSON.stringify({ thread: thread.slice(0, -1).map(({ role, content }) => ({ role, content })), path, selection, tour, category, style: short ? 'concise' : 'full' }) });
     const reader = r.body.getReader(), dec = new TextDecoder(); let buf = '', usage = null, model = '';
     for (;;) {
       const { value, done } = await reader.read(); if (done) break;
@@ -852,7 +867,7 @@ async function send() {
         if (ev.context) model = ev.context.model;
       }
     }
-    resp.foot = `${model} · ${t('foot.time', { s: ((performance.now() - t0) / 1000).toFixed(1) })}` + (usage ? ` · ${t('foot.tokens', { n: usage.total_tokens })}` : '');
+    resp.foot = `${model}${short ? ` · ${t('foot.short')}` : ''} · ${t('foot.time', { s: ((performance.now() - t0) / 1000).toFixed(1) })}` + (usage ? ` · ${t('foot.tokens', { n: usage.total_tokens })}` : '');
   } catch (e) { resp.content = t('err.server'); resp.error = true; }
   selection = ''; paintCtx(); busy = false; $('#send').disabled = false; saveThread(); paintThread('keep');
 }
