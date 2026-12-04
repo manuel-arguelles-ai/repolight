@@ -5,6 +5,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- "Copy answer" button in the assistant panel: copies the last finished answer (raw Markdown) to the clipboard, with a fallback for non-secure contexts.
+
 ## [0.1.0] - 2026-12-03
 
 ### Added

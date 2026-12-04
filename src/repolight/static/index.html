@@ -115,7 +115,7 @@ table.code tr.mark td{background:var(--sel)}
 /* repolight */
 #focus{display:flex;flex-direction:column;min-height:0;background:var(--bg2);border-left:1px solid var(--border)}
 .focus-head{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border)}
-.focus-head b{font-size:15px}.focus-head .btn{margin-left:auto}
+.focus-head b{font-size:15px}.focus-head #copy-last{margin-left:auto}.focus-head #copy-last:disabled{opacity:.45;cursor:default}
 #ctx{padding:8px 14px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;gap:6px}
 #ctx .chip{background:var(--bg)}#ctx .chip.sel{border-color:var(--focus);color:var(--focus);background:var(--focus-bg)}
 #ctx .x{cursor:pointer;margin-left:4px;border:0;background:none;padding:0;font-size:inherit}
@@ -170,7 +170,7 @@ form#ask{border-top:1px solid var(--border);padding:10px 12px;display:flex;flex-
   </div>
   <div class="handle" data-var="--w-focus" data-side="right"></div>
   <aside id="focus" aria-label="repolight">
-    <div class="focus-head"><span>💡</span><b>repolight</b><span class="chip" id="f-model"></span><button class="btn" id="new-thread" type="button" data-i18n="thread.new"></button></div>
+    <div class="focus-head"><span>💡</span><b>repolight</b><span class="chip" id="f-model"></span><button class="btn" id="copy-last" type="button" data-i18n="copy.last" disabled></button><button class="btn" id="new-thread" type="button" data-i18n="thread.new"></button></div>
     <div id="ctx"></div>
     <div id="thread"></div>
     <form id="ask">
@@ -216,6 +216,9 @@ const I18N = {
     "cats.aria": "Filter by category",
     "tourbar.aria": "Guided tour",
     "thread.new": "New thread",
+    "copy.last": "Copy answer",
+    "copy.done": "✓ Copied",
+    "copy.fail": "Could not copy",
     "input.ph": "Ask about the code… (Enter sends, Shift+Enter for a new line)",
     "input.aria": "Question",
     "status.ctx": "Context: open file + selection + repo search",
@@ -315,6 +318,9 @@ const I18N = {
     "cats.aria": "Filtrar por categoría",
     "tourbar.aria": "Recorrido guiado",
     "thread.new": "Nuevo hilo",
+    "copy.last": "Copiar respuesta",
+    "copy.done": "✓ Copiada",
+    "copy.fail": "No se pudo copiar",
     "input.ph": "Pregunta sobre el código… (Enter envía, Shift+Enter para una nueva línea)",
     "input.aria": "Pregunta",
     "status.ctx": "Contexto: archivo abierto + selección + búsqueda en el repositorio",
@@ -793,17 +799,30 @@ function paintThread(mode) {
       <button type="button">${t('help.q3')}</button>
       <button type="button">${t('help.q4')}</button></div>`;
     for (const b of c.querySelectorAll('.help button')) b.onclick = () => { $('#input').value = b.textContent; send(); };
-    return;
+    paintCopy(); return;
   }
   c.innerHTML = thread.map((m) => m.role === 'user'
     ? `<div class="msg user">${esc(m.content)}${m.ctx ? `<div class="foot">${esc(m.ctx)}</div>` : ''}</div>`
     : `<div class="msg ai ${m.error ? 'err' : ''}">${m.error ? esc(m.content) : renderAI(m.content)}${m.foot ? `<div class="foot">${esc(m.foot)}</div>` : ''}</div>`).join('');
-  c.classList.add('has-thread');
+  c.classList.add('has-thread'); paintCopy();
   if (mode === 'keep') c.scrollTop = prev;
   else { const us = c.querySelectorAll('.msg.user'), u = us[us.length - 1]; // raise the last question to the top edge of the container (once)
     c.scrollTop = u ? u.getBoundingClientRect().top - c.getBoundingClientRect().top + c.scrollTop - 14 : 0; }
 }
 $('#new-thread').onclick = () => { thread = []; saveThread(); paintThread(); };
+// Copy the last finished answer (raw Markdown) to the clipboard. Falls back to execCommand outside secure contexts.
+function lastAnswer() { for (let i = thread.length - 1; i >= 0; i--) { const m = thread[i]; if (m.role === 'assistant') return m.error || !m.content ? null : m; } return null; }
+function paintCopy() { const b = $('#copy-last'); if (b) b.disabled = busy || !lastAnswer(); }
+async function copyText(text) {
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; } } catch { /* fallback */ }
+  const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:-1000px;opacity:0';
+  document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { ok = false; } ta.remove(); return ok;
+}
+$('#copy-last').onclick = async () => {
+  const m = lastAnswer(), b = $('#copy-last'); if (!m) return;
+  const ok = await copyText(m.content); b.textContent = t(ok ? 'copy.done' : 'copy.fail');
+  setTimeout(() => { b.textContent = t('copy.last'); }, 1600);
+};
 $('#input').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
 $('#ask').addEventListener('submit', (e) => { e.preventDefault(); send(); });
 async function send() {
